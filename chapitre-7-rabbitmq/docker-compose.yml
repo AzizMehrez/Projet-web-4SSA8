@@ -1,0 +1,36 @@
+# Chapitre 7 — RabbitMQ atelier infrastructure
+# Start: docker compose up -d
+# RabbitMQ UI: http://localhost:15672  (guest / guest)
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: chapitre7-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    # Default credentials: guest / guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mysql:
+    image: mysql:8.4
+    container_name: chapitre7-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: job_db
+    volumes:
+      - chapitre7_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  chapitre7_mysql_data:
