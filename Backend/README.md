@@ -13,6 +13,10 @@ Java 17 / Spring Boot 3.3 / Spring Cloud 2023.0. **No business logic** yet.
 | ms-interview | 8084 | Interviews (MongoDB) |
 | ms-notification | 8085 | Notifications (Python FastAPI + RabbitMQ) |
 
+## Chapitre 7 — RabbitMQ (Job → Candidate)
+
+After `POST /api/jobs`, `ms-job` publishes `Nouvelle offre disponible : <name>` to durable queue `jobQueue`. `ms-candidate` declares the queue and prints a console notification. Start RabbitMQ (`docker compose up -d rabbitmq`), then candidate, then job. UI: http://localhost:15672 (`guest` / `guest`).
+
 ## Build all Java modules
 
 ```bash
