@@ -10,10 +10,27 @@ spring:
           enabled: true
           lower-case-service-id: true
       routes:
+        - id: ms-candidate-docs
+          uri: lb://ms-candidate
+          predicates:
+            - Path=/ms-candidate/v3/api-docs/**
+          filters:
+            - RewritePath=/ms-candidate/(?<path>.*), /$\{path}
+        - id: ms-job-docs
+          uri: lb://ms-job
+          predicates:
+            - Path=/ms-job/v3/api-docs/**
+          filters:
+            - RewritePath=/ms-job/(?<path>.*), /$\{path}
         - id: ms-candidate
           uri: lb://ms-candidate
           predicates:
             - Path=/api/candidates/**,/api/addresses/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: candidateCB
+                fallbackUri: forward:/fallback/candidates
         - id: ms-job
           uri: lb://ms-job
           predicates:
@@ -49,3 +66,16 @@ management:
     web:
       exposure:
         include: health,info,gateway
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Candidate
+        url: /ms-candidate/v3/api-docs
+      - name: Job
+        url: /ms-job/v3/api-docs
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG

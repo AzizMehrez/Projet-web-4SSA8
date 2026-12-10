@@ -1,5 +1,8 @@
 package tn.esprit.awd.job.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +25,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/jobs")
+@Tag(name = "Job", description = "Gestion des offres d'emploi")
 public class JobController {
 
     private final JobService jobService;
@@ -30,6 +34,7 @@ public class JobController {
         this.jobService = jobService;
     }
 
+    @Operation(summary = "Lister / filtrer les offres")
     @GetMapping
     public List<JobResponse> findAll(
             @RequestParam(required = false) Boolean available,
@@ -37,11 +42,15 @@ public class JobController {
         return jobService.search(available, categoryId);
     }
 
+    @Operation(summary = "Récupérer une offre par ID")
+    @ApiResponse(responseCode = "200", description = "Offre trouvée")
+    @ApiResponse(responseCode = "404", description = "Offre introuvable")
     @GetMapping("/{id}")
     public JobResponse findById(@PathVariable Long id) {
         return jobService.findById(id);
     }
 
+    @Operation(summary = "Créer une offre")
     @PostMapping
     public ResponseEntity<JobResponse> create(@Valid @RequestBody JobRequest request) {
         JobResponse created = jobService.create(request);

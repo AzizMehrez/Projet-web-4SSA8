@@ -1,5 +1,8 @@
 package tn.esprit.awd.job.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +25,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/categories")
+@Tag(name = "Category", description = "Gestion des catégories d'offres")
 public class CategoryController {
 
     private final CategoryService categoryService;
@@ -32,11 +36,15 @@ public class CategoryController {
         this.jobService = jobService;
     }
 
+    @Operation(summary = "Lister les catégories")
     @GetMapping
     public List<CategoryResponse> findAll() {
         return categoryService.findAll();
     }
 
+    @Operation(summary = "Récupérer une catégorie par ID")
+    @ApiResponse(responseCode = "200", description = "Catégorie trouvée")
+    @ApiResponse(responseCode = "404", description = "Catégorie introuvable")
     @GetMapping("/{id}")
     public CategoryResponse findById(@PathVariable Long id) {
         return categoryService.findById(id);

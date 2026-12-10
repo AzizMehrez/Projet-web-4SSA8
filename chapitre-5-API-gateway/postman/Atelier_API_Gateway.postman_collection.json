@@ -1,0 +1,65 @@
+{
+  "info": {
+    "name": "Atelier API Gateway",
+    "description": "Chapitre 5 — requêtes passant par la Gateway (:8085)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET Candidat by id via Gateway",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/candidat/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["candidat", "1"]
+        }
+      }
+    },
+    {
+      "name": "GET all Candidats via Gateway",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/candidat",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["candidat"]
+        }
+      }
+    },
+    {
+      "name": "GET Job by id via Gateway",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/jobs/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["jobs", "1"]
+        }
+      }
+    },
+    {
+      "name": "GET all Jobs via Gateway",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8085/jobs",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8085",
+          "path": ["jobs"]
+        }
+      }
+    }
+  ]
+}
