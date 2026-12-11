@@ -1,0 +1,13 @@
+**/target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+*.log
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+venv/

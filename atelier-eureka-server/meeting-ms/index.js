@@ -1,0 +1,49 @@
+const express = require('express');
+const { Eureka } = require('eureka-js-client');
+
+// Le port est lu depuis PORT pour pouvoir lancer plusieurs instances
+const PORT = parseInt(process.env.PORT || '8083', 10);
+const HOST = process.env.HOST || 'localhost';
+const EUREKA_HOST = process.env.EUREKA_HOST || 'localhost';
+const EUREKA_PORT = parseInt(process.env.EUREKA_PORT || '8761', 10);
+
+const app = express();
+app.use(express.json());
+
+app.get('/api/meetings/hello', (req, res) => {
+  res.json({ service: 'meeting', message: 'Hello from Meeting', port: PORT });
+});
+
+const client = new Eureka({
+  instance: {
+    app: 'MEETING',
+    instanceId: `${HOST}:meeting:${PORT}`,
+    hostName: HOST,
+    ipAddr: '127.0.0.1',
+    port: { $: PORT, '@enabled': true },
+    vipAddress: 'meeting',
+    dataCenterInfo: {
+      '@class': 'com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo',
+      name: 'MyOwn',
+    },
+  },
+  eureka: {
+    host: EUREKA_HOST,
+    port: EUREKA_PORT,
+    servicePath: '/eureka/apps/',
+    maxRetries: 10,
+    requestRetryDelay: 2000,
+  },
+});
+
+app.listen(PORT, () => {
+  console.log(`Meeting service listening on port ${PORT}`);
+  client.start((error) => {
+    console.log(error ? `Eureka registration failed: ${error}` : 'Registered in Eureka as MEETING');
+  });
+});
+
+// Desinscription propre a l'arret
+const shutdown = () => client.stop(() => process.exit(0));
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
