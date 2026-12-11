@@ -1,0 +1,26 @@
+# Chapitre 8 — Atelier 2 : Sécurisation du MS Candidat avec Keycloak
+# Keycloak: http://localhost:8089  (admin / admin)
+# Realm: Job_Board_Realm  |  Client: candidat-service
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: chapitre8-atelier2-keycloak
+    command:
+      - start-dev
+      - --http-port=8089
+      - --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8089
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./keycloak/Job_Board_Realm-realm.json:/opt/keycloak/data/import/Job_Board_Realm-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8089"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s

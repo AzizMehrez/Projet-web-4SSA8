@@ -14,9 +14,13 @@ spring:
     open-in-view: false
     show-sql: false
   rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
     listener:
       simple:
-        auto-startup: false
+        auto-startup: true
 
 server:
   port: 8081
@@ -41,6 +45,12 @@ management:
   health:
     rabbit:
       enabled: false
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
 
 ---
 spring:

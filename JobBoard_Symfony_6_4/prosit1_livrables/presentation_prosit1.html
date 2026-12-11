@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prosit n°1 AWD — JobBoard : un monolithe face au multi-terminal</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #263449;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #e11d48;
+      --blue: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 28px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.95);
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+    main.deck {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 48px;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 44px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+    .slide.active { display: flex; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    h1 { font-size: 36px; line-height: 1.2; margin-bottom: 12px; color: #fff; }
+    h2 { font-size: 26px; margin-bottom: 18px; color: var(--blue); border-left: 4px solid var(--accent); padding-left: 14px; }
+    h3 { font-size: 17px; margin-bottom: 8px; color: var(--amber); }
+    p, li { font-size: 16px; line-height: 1.5; color: #e2e8f0; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    .subtitle { font-size: 20px; color: var(--muted); margin-bottom: 24px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .box {
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .problem-box {
+      background: linear-gradient(135deg, rgba(225,29,72,0.15), rgba(56,189,248,0.12));
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+    }
+    code, pre {
+      font-family: Consolas, 'Courier New', monospace;
+      background: #0b1120;
+      color: #7dd3fc;
+      border-radius: 6px;
+    }
+    code { padding: 2px 6px; font-size: 14px; }
+    pre {
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--blue); background: rgba(15,23,42,0.5); }
+    .tag-ok { color: var(--green); font-weight: 700; }
+    .tag-warn { color: var(--amber); font-weight: 700; }
+    .tag-err { color: var(--accent); font-weight: 700; }
+    footer.controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 28px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.95);
+    }
+    button {
+      background: var(--card-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { border-color: var(--blue); color: var(--blue); }
+    .slide-footer { font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
+    svg { width: 100%; height: auto; max-height: 390px; }
+    @media print {
+      body { overflow: visible; height: auto; background: #fff; color: #000; }
+      header.topbar, footer.controls { display: none; }
+      main.deck { display: block; padding: 0; }
+      .slide { display: flex !important; page-break-after: always; max-height: none; margin-bottom: 20px; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div><span class="badge">ESPRIT · Module AWD</span> &nbsp; Prosit n°1 — Audit Statique JobBoard (Symfony 6.4)</div>
+    <div id="timerHint">Soutenance 10 min · Flèches ← → pour naviguer</div>
+  </header>
+
+  <main class="deck">
+    <!-- SLIDE 1 -->
+    <section class="slide active">
+      <div>
+        <p style="color: var(--accent); font-weight: 700; letter-spacing: 1px; margin-bottom: 10px;">PROSIT N°1 · SÉANCE RETOUR</p>
+        <h1>JobBoard : un monolithe face au multi-terminal</h1>
+        <p class="subtitle">Audit architectural statique du code source Symfony 6.4 et trajectoire vers une architecture distribuée</p>
+        <div class="grid-2" style="margin-top: 24px;">
+          <div class="box">
+            <h3>Contexte TalentConnect</h3>
+            <ul>
+              <li>Plateforme de recrutement développée il y a 3 ans en <strong>Symfony 6.4 MVC</strong>.</li>
+              <li>Une seule application, une seule base de données, un seul déploiement.</li>
+              <li>Accessible uniquement par navigateur Web.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Nouveaux objectifs métier</h3>
+            <ul>
+              <li>Forte croissance du trafic candidats et clients B2B.</li>
+              <li><strong>Application mobile candidats</strong> exigée sous <strong>6 mois</strong>.</li>
+              <li><strong>Application desktop</strong> pour les cabinets de recrutement.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 1 / 11</span><span>0:00 – 0:45 · Intervenant A</span></div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div>
+        <h2>Problématique &amp; Attentes des acteurs</h2>
+        <div class="problem-box">
+          <strong>Problématique :</strong> Comment faire évoluer le monolithe Symfony 6.4 <em>JobBoard</em> vers une architecture distribuée multi-terminal (Web, mobile, desktop), scalable et maintenable dans un délai de 6 mois, <strong>sans réécriture complète à l'aveugle</strong> ?
+        </div>
+        <div class="grid-4">
+          <div class="box">
+            <h3>Leïla (Produit)</h3>
+            <p>Mobile sous 6 mois + Desktop recruteurs. Comprendre l'existant avant toute décision.</p>
+          </div>
+          <div class="box">
+            <h3>Karim (Dev)</h3>
+            <p>Écran et logique collés. Réduire le couplage pour éviter les régressions inter-modules.</p>
+          </div>
+          <div class="box">
+            <h3>Inès (Mobile)</h3>
+            <p>Aucun endpoint API exploitable ; connexion bloquée sur la session navigateur.</p>
+          </div>
+          <div class="box">
+            <h3>Sami (Infra)</h3>
+            <p>Arrêt total à chaque livraison. La recherche sature le serveur et ralentit tout le site.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 2 / 11</span><span>0:45 – 1:45 · Intervenant A</span></div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div>
+        <h2>Démarche d'audit &amp; Statut des hypothèses</h2>
+        <p style="margin-bottom: 14px;">Analyse <strong>statique</strong> complète : <code>composer.json</code>, <code>config/</code>, <code>src/Entity/</code>, <code>src/Controller/</code>, <code>src/Service/</code>, <code>src/Repository/</code>, <code>templates/</code>.</p>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Hypothèse initiale</th><th>Statut</th><th>Preuve dans le code</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>H1</strong></td><td>UI et logique métier sont fortement collées.</td><td class="tag-ok">VALIDÉE</td><td>Contrôleurs gèrent CSRF, Request, Doctrine, Flash et Twig.</td></tr>
+            <tr><td><strong>H2</strong></td><td>Base unique et entités Doctrine interconnectées.</td><td class="tag-ok">VALIDÉE</td><td>1 seul <code>DATABASE_URL</code>, 6 entités reliées par cascades.</td></tr>
+            <tr><td><strong>H3</strong></td><td>Aucune API ; auth exclusive par session navigateur.</td><td class="tag-ok">VALIDÉE</td><td>Firewall <code>main</code> en <code>form_login</code> + CSRF, zéro route JSON.</td></tr>
+            <tr><td><strong>H4</strong></td><td>Déploiement unique et goulot sur la recherche.</td><td class="tag-ok">VALIDÉE</td><td>1 <code>Kernel</code> ; <code>JobRepository::findPublished()</code> en <code>LIKE '%...%'</code>.</td></tr>
+            <tr><td><strong>H5</strong></td><td>Un bug e-mail synchrone bloque la publication d'offres.</td><td class="tag-warn">NUANCÉE</td><td>Pas de mailer présent dans la baseline, mais couplage synchrone confirmé (1 seul test).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer"><span>Slide 3 / 11</span><span>1:45 – 2:30 · Intervenant A</span></div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div>
+        <h2>Cartographie fonctionnelle de JobBoard</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>Acteurs &amp; Routes vérifiées</h3>
+            <ul>
+              <li><strong>Visiteur public</strong> : Recherche &amp; détail d'offres (<code>HomeController</code> : <code>/</code>, <code>/jobs/{id}</code>), Login (<code>/login</code>).</li>
+              <li><strong>Candidat (<code>ROLE_CANDIDATE</code>)</strong> : Postuler avec lettre (<code>/candidate/jobs/{id}/apply</code>), suivre statuts (<code>/candidate/applications</code>).</li>
+              <li><strong>Entreprise (<code>ROLE_COMPANY</code>)</strong> : Lister offres + nb candidatures (<code>/company/jobs</code>), créer offre (<code>/company/jobs/new</code>).</li>
+              <li><strong>Admin (<code>ROLE_ADMIN</code>)</strong> : Dashboard compteurs globaux (<code>/admin</code>).</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Processus &amp; Lacunes observées</h3>
+            <ul>
+              <li><strong>Processus clés</strong> : Consultation/recherche → Création d'offre → Candidature (unicité <code>candidate_job_unique</code>).</li>
+              <li><span class="tag-warn">Manquant :</span> Pas d'inscription publique ni reset mot de passe.</li>
+              <li><span class="tag-warn">Manquant :</span> Champ <code>cvPath</code> et <code>public/uploads/</code> présents mais aucun upload codé.</li>
+              <li><span class="tag-warn">Manquant :</span> <code>Application::STATUSES</code> défini mais aucun écran recruteur pour changer le statut.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 4 / 11</span><span>2:30 – 3:30 · Intervenant A</span></div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div>
+        <h2>Architecture actuelle : Monolithe Symfony 6.4</h2>
+        <svg viewBox="0 0 920 350" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="130" width="145" height="90" rx="10" fill="#263449" stroke="#38bdf8" stroke-width="2"/>
+          <text x="92" y="168" fill="#f8fafc" font-size="14" font-weight="bold" text-anchor="middle">Navigateur Web</text>
+          <text x="92" y="190" fill="#94a3b8" font-size="12" text-anchor="middle">HTML + Session</text>
+
+          <line x1="165" y1="175" x2="215" y2="175" stroke="#38bdf8" stroke-width="2"/>
+          <polygon points="215,175 205,170 205,180" fill="#38bdf8"/>
+
+          <rect x="220" y="25" width="460" height="300" rx="14" fill="#172033" stroke="#e11d48" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="450" y="50" fill="#e11d48" font-size="14" font-weight="bold" text-anchor="middle">MONOLITHE SYMFONY 6.4 (Unité de déploiement unique : App\Kernel)</text>
+
+          <rect x="245" y="70" width="410" height="45" rx="8" fill="#263449" stroke="#fbbf24"/>
+          <text x="450" y="97" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">Firewall 'main' : form_login + Session PHP + CSRF</text>
+
+          <rect x="245" y="132" width="195" height="60" rx="8" fill="#263449" stroke="#38bdf8"/>
+          <text x="342" y="158" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Contrôleurs MVC</text>
+          <text x="342" y="177" fill="#94a3b8" font-size="11" text-anchor="middle">Home, Candidate, Company, Admin</text>
+
+          <rect x="460" y="132" width="195" height="60" rx="8" fill="#263449" stroke="#34d399"/>
+          <text x="557" y="158" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Vues Twig (SSR)</text>
+          <text x="557" y="177" fill="#94a3b8" font-size="11" text-anchor="middle">Lazy loading ORM (N+1)</text>
+
+          <rect x="245" y="210" width="195" height="48" rx="8" fill="#263449" stroke="#94a3b8"/>
+          <text x="342" y="238" fill="#fff" font-size="13" text-anchor="middle">ApplicationManager</text>
+
+          <rect x="460" y="210" width="195" height="48" rx="8" fill="#263449" stroke="#94a3b8"/>
+          <text x="557" y="238" fill="#fff" font-size="13" text-anchor="middle">Doctrine ORM / Repositories</text>
+
+          <text x="450" y="295" fill="#94a3b8" font-size="12" text-anchor="middle">Aucune API REST/JSON · Aucun Messenger/Mailer · Stockage local public/uploads/</text>
+
+          <line x1="680" y1="175" x2="730" y2="175" stroke="#34d399" stroke-width="2"/>
+          <polygon points="730,175 720,170 720,180" fill="#34d399"/>
+
+          <rect x="735" y="110" width="165" height="130" rx="10" fill="#263449" stroke="#34d399" stroke-width="2"/>
+          <text x="817" y="148" fill="#34d399" font-size="14" font-weight="bold" text-anchor="middle">Base Unique</text>
+          <text x="817" y="170" fill="#e2e8f0" font-size="12" text-anchor="middle">SQLite / MySQL</text>
+          <text x="817" y="192" fill="#94a3b8" font-size="11" text-anchor="middle">User, Candidate,</text>
+          <text x="817" y="208" fill="#94a3b8" font-size="11" text-anchor="middle">Company, Job, Skill,</text>
+          <text x="817" y="224" fill="#94a3b8" font-size="11" text-anchor="middle">Application</text>
+        </svg>
+      </div>
+      <div class="slide-footer"><span>Slide 5 / 11</span><span>3:30 – 4:30 · Intervenant A</span></div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div>
+        <h2>Constats de couplage (1/2) : UI ↔ Logique ↔ Données</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>1. Contrôleur collé à l'écran &amp; à Doctrine</h3>
+            <p style="font-size:14px;"><code>CompanyController::new()</code> (<code>src/Controller/CompanyController.php</code>, L.3) mélange CSRF, parsing POST brut sans Validator, persistance et redirection :</p>
+            <pre>if (!$this->isCsrfTokenValid('new-job', ...))
+  throw $this->createAccessDeniedException();
+$job->setTitle((string)$r->request->get('title'))...;
+$em->persist($job); $em->flush();
+return $this->redirectToRoute('company_jobs');</pre>
+          </div>
+          <div class="box">
+            <h3>2. Requêtes N+1 depuis Twig &amp; Admin couplé</h3>
+            <p style="font-size:14px;"><code>templates/home/index.html.twig</code> (L.1) et <code>company/jobs.html.twig</code> traversent les relations lazy :</p>
+            <pre>{{ job.company.name }}        {# N+1 SQL ! #}
+{{ job.applications|length }} {# N+1 SQL ! #}</pre>
+            <p style="font-size:14px; margin-top:8px;"><code>AdminController::index()</code> interroge directement 4 entités de domaines distincts via <code>EntityManagerInterface</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 6 / 11</span><span>4:30 – 5:45 · Intervenant B</span></div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div>
+        <h2>Constats de couplage (2/2) : Session, Synchrone &amp; Recherche</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>3. Verrou Session/CSRF &amp; Couplage Synchrone</h3>
+            <pre># config/packages/security.yaml (L.9-13)
+main:
+  provider: app_user_provider
+  form_login: { login_path: app_login, enable_csrf: true }</pre>
+            <p style="font-size:14px; margin-top:8px;">Inutilisable pour Android/Desktop. De plus, <code>ApplicationManager::apply()</code> exécute une transaction synchrone directe sur les entités <code>Candidate</code> et <code>Job</code>.</p>
+          </div>
+          <div class="box">
+            <h3>4. Goulet de recherche &amp; Dette technique</h3>
+            <pre>// src/Repository/JobRepository.php (L.4)
+->andWhere('LOWER(j.title) LIKE :q OR LOWER(j.description) LIKE :q')
+->setParameter('q', '%' . strtolower($query) . '%');</pre>
+            <p style="font-size:14px; margin-top:8px;">Scan complet sur <code>TEXT</code>, sans index full-text ni pagination. Dette : <code>HomeController::show()</code> expose les brouillons ; 1 seul test (<code>HomeControllerTest</code>).</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 7 / 11</span><span>5:45 – 7:00 · Intervenant B</span></div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide">
+      <div>
+        <h2>Synthèse des limites de l'architecture actuelle</h2>
+        <div class="grid-2" style="margin-top: 10px;">
+          <div class="box">
+            <h3 class="tag-err">Maintenabilité</h3>
+            <ul>
+              <li>Responsabilités entremêlées (HTTP, CSRF, SQL, Twig).</li>
+              <li>Accès direct à <code>EntityManagerInterface</code> dans les contrôleurs.</li>
+              <li>Couverture de tests quasi nulle (1 seul test) → peur de casser.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3 class="tag-err">Évolutivité &amp; Scalabilité</h3>
+            <ul>
+              <li>Impossible de scaler uniquement la recherche d'offres.</li>
+              <li><code>LIKE '%...%'</code> sur base unique sature l'espace recruteur.</li>
+              <li><code>public/uploads/</code> local incompatible avec le multi-instance.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3 class="tag-err">Déploiement</h3>
+            <ul>
+              <li>Unité de déploiement unique (<code>App\Kernel</code>).</li>
+              <li>Chaque correction impose l'arrêt/redémarrage global.</li>
+              <li>Aucune conteneurisation ni pipeline CI/CD.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3 class="tag-err">Ouverture multi-terminal</h3>
+            <ul>
+              <li>Zéro route REST/JSON, zéro contrat OpenAPI.</li>
+              <li>Authentification liée au cookie de session navigateur.</li>
+              <li>Impossible de livrer l'app mobile en l'état.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 8 / 11</span><span>7:00 – 7:45 · Intervenant B</span></div>
+    </section>
+
+    <!-- SLIDE 9 -->
+    <section class="slide">
+      <div>
+        <h2>Stratégie d'évolution : Pattern <em>Strangler Fig</em></h2>
+        <p style="margin-bottom: 18px;">Pas de réécriture « Big Bang » à l'aveugle : une transition incrémentale en 2 phases sécurise le délai de <strong>6 mois</strong>.</p>
+        <div class="grid-2">
+          <div class="box" style="border-color: var(--blue);">
+            <h3>Phase 1 (0–3 mois) : Découplage &amp; Façade API</h3>
+            <ul>
+              <li>Extraire la logique métier dans des services + DTO + Validation.</li>
+              <li>Exposer une <strong>API REST JSON</strong> (contrats OpenAPI) et un firewall <strong>JWT stateless</strong>.</li>
+              <li>Déporter la recherche vers <strong>Meilisearch / Elasticsearch</strong> et les CV vers <strong>S3/MinIO</strong>.</li>
+              <li><em>Gain : l'équipe mobile d'Inès démarre immédiatement.</em></li>
+            </ul>
+          </div>
+          <div class="box" style="border-color: var(--green);">
+            <h3>Phase 2 (3–6+ mois) : Distribution progressive</h3>
+            <ul>
+              <li>Extraire les domaines en services autonomes avec <strong>Database-per-service</strong>.</li>
+              <li>Introduire un <strong>Message Broker</strong> (RabbitMQ/Kafka) pour e-mails, push et synchro index.</li>
+              <li>Conteneuriser (Docker) pour des <strong>déploiements indépendants sans coupure</strong>.</li>
+              <li><em>Gain : isolation des pannes et scalabilité ciblée.</em></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 9 / 11</span><span>7:45 – 8:30 · Intervenant B</span></div>
+    </section>
+
+    <!-- SLIDE 10 -->
+    <section class="slide">
+      <div>
+        <h2>Architecture cible distribuée</h2>
+        <svg viewBox="0 0 920 365" xmlns="http://www.w3.org/2000/svg">
+          <!-- Clients -->
+          <rect x="40" y="10" width="190" height="46" rx="8" fill="#263449" stroke="#38bdf8" stroke-width="2"/>
+          <text x="135" y="38" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Web SPA (Angular / React)</text>
+          <rect x="365" y="10" width="190" height="46" rx="8" fill="#263449" stroke="#38bdf8" stroke-width="2"/>
+          <text x="460" y="38" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Mobile Candidats (Android/iOS)</text>
+          <rect x="690" y="10" width="190" height="46" rx="8" fill="#263449" stroke="#38bdf8" stroke-width="2"/>
+          <text x="785" y="38" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Desktop Recruteurs</text>
+
+          <line x1="135" y1="56" x2="400" y2="85" stroke="#38bdf8" stroke-width="1.5"/>
+          <line x1="460" y1="56" x2="460" y2="85" stroke="#38bdf8" stroke-width="1.5"/>
+          <line x1="785" y1="56" x2="520" y2="85" stroke="#38bdf8" stroke-width="1.5"/>
+
+          <!-- API Gateway -->
+          <rect x="190" y="85" width="540" height="44" rx="10" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+          <text x="460" y="112" fill="#fff" font-size="14" font-weight="bold" text-anchor="middle">API Gateway (HTTPS / REST JSON · Validation JWT · CORS · Rate Limiting)</text>
+
+          <!-- Services -->
+          <rect x="25" y="155" width="160" height="65" rx="8" fill="#263449" stroke="#fbbf24" stroke-width="2"/>
+          <text x="105" y="182" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">Auth / IAM</text>
+          <text x="105" y="202" fill="#cbd5e1" font-size="11" text-anchor="middle">OAuth2 / JWT Stateless</text>
+
+          <rect x="202" y="155" width="175" height="65" rx="8" fill="#263449" stroke="#34d399" stroke-width="2"/>
+          <text x="290" y="182" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">Offres &amp; Recherche</text>
+          <text x="290" y="202" fill="#cbd5e1" font-size="11" text-anchor="middle">DB Offres + Meilisearch</text>
+
+          <rect x="394" y="155" width="165" height="65" rx="8" fill="#263449" stroke="#34d399" stroke-width="2"/>
+          <text x="476" y="182" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">Candidatures</text>
+          <text x="476" y="202" fill="#cbd5e1" font-size="11" text-anchor="middle">DB Candidatures</text>
+
+          <rect x="576" y="155" width="165" height="65" rx="8" fill="#263449" stroke="#34d399" stroke-width="2"/>
+          <text x="658" y="182" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">Profils &amp; Entreprises</text>
+          <text x="658" y="202" fill="#cbd5e1" font-size="11" text-anchor="middle">DB Profils + S3 (CV)</text>
+
+          <rect x="758" y="155" width="138" height="65" rx="8" fill="#263449" stroke="#34d399" stroke-width="2"/>
+          <text x="827" y="182" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">Admin CQRS</text>
+          <text x="827" y="202" fill="#cbd5e1" font-size="11" text-anchor="middle">Vue lecture dédiée</text>
+
+          <!-- Gateway to services -->
+          <line x1="250" y1="129" x2="105" y2="155" stroke="#818cf8" stroke-width="1.5"/>
+          <line x1="350" y1="129" x2="290" y2="155" stroke="#818cf8" stroke-width="1.5"/>
+          <line x1="460" y1="129" x2="476" y2="155" stroke="#818cf8" stroke-width="1.5"/>
+          <line x1="570" y1="129" x2="658" y2="155" stroke="#818cf8" stroke-width="1.5"/>
+          <line x1="670" y1="129" x2="827" y2="155" stroke="#818cf8" stroke-width="1.5"/>
+
+          <!-- Broker -->
+          <rect x="190" y="248" width="540" height="40" rx="8" fill="#4c1d95" stroke="#c084fc" stroke-width="2"/>
+          <text x="460" y="273" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Message Broker (RabbitMQ / Kafka) — Événements : JobPublished, ApplicationSubmitted</text>
+
+          <line x1="290" y1="220" x2="290" y2="248" stroke="#c084fc" stroke-width="1.5"/>
+          <line x1="476" y1="220" x2="476" y2="248" stroke="#c084fc" stroke-width="1.5"/>
+          <line x1="827" y1="220" x2="700" y2="248" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+          <!-- Async Worker -->
+          <rect x="310" y="308" width="300" height="44" rx="8" fill="#263449" stroke="#e11d48" stroke-width="2"/>
+          <text x="460" y="335" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">Service Notifications (E-mails &amp; Push asynchrones)</text>
+          <line x1="460" y1="288" x2="460" y2="308" stroke="#c084fc" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="slide-footer"><span>Slide 10 / 11</span><span>8:30 – 9:30 · Intervenant B</span></div>
+    </section>
+
+    <!-- SLIDE 11 -->
+    <section class="slide">
+      <div>
+        <h2>Conclusion : Alignement avec les besoins</h2>
+        <table>
+          <thead>
+            <tr><th>Acteur</th><th>Problème initial</th><th>Réponse de l'architecture cible</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Leïla</strong> (Produit)</td><td>Délai 6 mois mobile + desktop, sans Big Bang</td><td>Transition <em>Strangler Fig</em> + contrats OpenAPI dès la Phase 1.</td></tr>
+            <tr><td><strong>Karim</strong> (Dev)</td><td>Couplage UI/métier et régressions inter-modules</td><td>Services isolés + événements asynchrones (e-mails découplés).</td></tr>
+            <tr><td><strong>Inès</strong> (Mobile)</td><td>Pas d'API, blocage session navigateur</td><td>API Gateway REST/JSON + authentification JWT stateless.</td></tr>
+            <tr><td><strong>Sami</strong> (Infra)</td><td>Arrêts à chaque livraison + saturation recherche</td><td>Index Meilisearch/ES isolé + Docker/Rolling Update sans coupure.</td></tr>
+          </tbody>
+        </table>
+        <div class="box" style="margin-top: 20px; border-color: var(--green);">
+          <p style="text-align: center; font-weight: 600;">Merci pour votre attention — Questions &amp; discussion</p>
+        </div>
+      </div>
+      <div class="slide-footer"><span>Slide 11 / 11</span><span>9:30 – 10:00 · Intervenants A &amp; B</span></div>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <button onclick="prevSlide()">← Précédent</button>
+    <div id="counter" style="color: var(--muted); font-size: 14px;">1 / 11</div>
+    <div>
+      <button onclick="window.print()">Imprimer / PDF</button>
+      <button onclick="nextSlide()">Suivant →</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const counter = document.getElementById('counter');
+    let idx = 0;
+    function show(i) {
+      slides[idx].classList.remove('active');
+      idx = (i + slides.length) % slides.length;
+      slides[idx].classList.add('active');
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+    }
+    function nextSlide() { show(idx + 1); }
+    function prevSlide() { show(idx - 1); }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+  </script>
+</body>
+</html>

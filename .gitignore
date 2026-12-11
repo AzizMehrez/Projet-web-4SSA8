@@ -22,6 +22,10 @@ Thumbs.db
 **/__pycache__/
 **/.venv/
 *.pyc
+**/ms-notification/data/
+
+# Local scratch / typos
+**/documenation/
 
 # Node
 **/node_modules/

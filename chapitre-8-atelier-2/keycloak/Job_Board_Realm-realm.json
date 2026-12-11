@@ -1,0 +1,76 @@
+{
+  "realm": "Job_Board_Realm",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": true,
+  "roles": {
+    "client": {
+      "candidat-service": [
+        { "name": "admin", "description": "Administrator role" },
+        { "name": "user", "description": "Standard user role" }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "candidat-service",
+      "name": "Candidat Microservice",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "candidat-secret-change-me",
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": true,
+      "implicitFlowEnabled": false,
+      "rootUrl": "http://localhost:8082",
+      "baseUrl": "http://localhost:8082",
+      "adminUrl": "http://localhost:8082",
+      "redirectUris": ["http://localhost:8082/*"],
+      "webOrigins": ["+", "http://localhost:8082"],
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true,
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"],
+      "optionalClientScopes": ["address", "phone", "offline_access", "microprofile-jwt"]
+    }
+  ],
+  "users": [
+    {
+      "username": "ahmed",
+      "enabled": true,
+      "email": "ahmed@jobboard.local",
+      "firstName": "Ahmed",
+      "lastName": "Admin",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ahmed",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "candidat-service": ["admin"]
+      }
+    },
+    {
+      "username": "amine",
+      "enabled": true,
+      "email": "amine@jobboard.local",
+      "firstName": "Amine",
+      "lastName": "User",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "amine",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "candidat-service": ["user"]
+      }
+    }
+  ]
+}

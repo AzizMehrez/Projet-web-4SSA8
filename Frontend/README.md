@@ -1,18 +1,23 @@
-# Frontend — JobBoard (placeholder)
+# Frontend — JobBoard
 
-Validation 1 : le front n’est **pas** encore développé.
+No SPA is shipped in this repository yet (Approach A consolidation).
 
-## Intention
+## Consume the platform
 
-- SPA (Angular ou React) ou mobile consommant l’**API Gateway** (`http://localhost:8080`).
-- Authentification via **Keycloak** (realm à configurer, port `8180`).
+- **API Gateway:** `http://localhost:8080`
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **Keycloak (lab):** `http://localhost:8180` (admin / admin — demo only)
 
-## Démarrage (futur)
+## Reference UI
 
-```bash
-# exemple
-npm install
-npm start
-```
+Until a SPA exists, use the Symfony reference app:
 
-Aucun code UI n’est requis pour la Validation 1 (conception + squelettes backend).
+- `JobBoard_Symfony_6_4/` — Twig company job CRUD talks to the microservices era APIs where wired
+
+## Future SPA
+
+A React or Angular client should:
+
+1. Call the Gateway only (never hit MS ports directly in production)
+2. Authenticate via Keycloak (realm configured in atelier folders / Compose)
+3. Cover candidates, jobs, applications, interviews, and notification preferences

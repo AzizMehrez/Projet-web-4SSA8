@@ -1,0 +1,27 @@
+# Chapitre 8 — Atelier 1 : Keycloak + API Gateway security
+# Keycloak UI: http://localhost:8089  (admin / admin)
+# Realm: JobBoardKeycloack  |  Client: gateway
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: chapitre8-keycloak
+    command:
+      - start-dev
+      - --http-port=8089
+      - --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8089
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./keycloak/JobBoardKeycloack-realm.json:/opt/keycloak/data/import/JobBoardKeycloack-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8089"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
