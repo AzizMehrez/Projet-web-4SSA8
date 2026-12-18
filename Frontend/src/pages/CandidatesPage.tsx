@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ApiError } from '../api/client';
 import { applicationsApi, candidatesApi } from '../api/endpoints';
 import type { Application, Candidate, CandidateInput } from '../api/types';
+import { useAuth } from '../auth/AuthContext';
 import { Drawer } from '../components/Drawer';
 import { Icon } from '../components/Icon';
 import { Empty, ErrorNotice, InlineError, StatusPill } from '../components/Notice';
@@ -20,6 +21,7 @@ const loadCandidates = async () => {
 export function CandidatesPage() {
   const resource = useResource(loadCandidates);
   const toast = useToast();
+  const isAdmin = useAuth().user?.role === 'ADMIN';
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Candidate | 'new'>();
 
@@ -133,9 +135,11 @@ export function CandidatesPage() {
                       <button className="btn btn-quiet btn-sm" onClick={() => setEditing(c)}>
                         <Icon name="edit" /> Edit
                       </button>
-                      <button className="btn btn-quiet btn-sm" onClick={() => void remove(c)}>
-                        <Icon name="trash" /> Delete
-                      </button>
+                      {isAdmin && (
+                        <button className="btn btn-quiet btn-sm" onClick={() => void remove(c)}>
+                          <Icon name="trash" /> Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

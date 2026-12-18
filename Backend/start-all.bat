@@ -8,6 +8,10 @@ if exist "%TEMP%\tools\apache-maven-3.9.9\bin\mvn.cmd" set "MVN=%TEMP%\tools\apa
 
 cd /d "%~dp0"
 
+echo [0/3] Starting Keycloak, MongoDB and RabbitMQ in Docker (sign-in, interviews, e-mails)...
+docker compose up -d keycloak mongo-interview rabbitmq
+if errorlevel 1 echo Docker is not available: sign-in, interviews and e-mails will not work.
+
 echo [1/3] Building Java modules...
 call %MVN% -DskipTests package
 if errorlevel 1 exit /b 1
@@ -33,4 +37,6 @@ echo       Gateway http://localhost:8080/actuator/health
 echo       Candidate http://localhost:8081/actuator/health
 echo       Interview http://localhost:8084/health
 echo       Notification http://localhost:8085/actuator/health
+echo       Keycloak http://localhost:8180  (admin / admin)
+echo       Web app  cd ..\Frontend ^&^& npm run dev  then http://localhost:5173
 endlocal

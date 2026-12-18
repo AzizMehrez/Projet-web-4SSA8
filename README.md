@@ -53,7 +53,11 @@ The project started as a **Symfony monolith** (`JobBoard_Symfony_6_4/`): one dep
 - Interview scheduling and cancellation (`ms-interview`)
 - Event-driven e-mail notifications with idempotency and an audit log (`ms-notification`)
 - Single entry point, load balancing and circuit breaker (`api-gateway`); service discovery (`eureka-server`); centralized configuration (`config-server`)
-- **Recruiter desk** (`Frontend/`): a React app on top of the gateway. It has a drag-and-drop application pipeline, jobs, candidates, interviews, sent e-mails and live service health
+- **Web app** (`Frontend/`): React on top of the gateway, with Keycloak sign-in and a space per role:
+  - **Candidates:** find jobs, apply, follow their applications, manage their profile
+  - **Recruiters:** a drag-and-drop application pipeline, jobs, candidates, interviews and sent e-mails
+  - **Administrators:** everything a recruiter has, plus deletions and live service health
+- Role-based access control at the API Gateway (Keycloak JWT, `ADMIN` / `RECRUITER` / `CANDIDATE`)
 - Symfony reference monolith with a server-rendered UI (public job board, candidate area, company area, admin dashboard)
 
 ---
@@ -226,17 +230,19 @@ See [Environment variables](#environment-variables).
 
 ### 4. Set up the databases
 
-**Option A: zero setup.** Run the Java services with the `h2` profile (in-memory databases, step 5). Only `ms-interview` then needs MongoDB:
+**Option A: zero setup.** Run the Java services with the `h2` profile (in-memory databases, step 5). Only `ms-interview` then needs MongoDB, plus RabbitMQ for the e-mails and Keycloak for sign-in:
 
 ```bash
-docker compose up -d mongo-interview rabbitmq
+docker compose up -d mongo-interview rabbitmq keycloak
 ```
 
 **Option B: real databases.**
 
 ```bash
-docker compose up -d mysql-candidate mysql-job postgres-application mongo-interview rabbitmq
+docker compose up -d mysql-candidate mysql-job postgres-application mongo-interview rabbitmq keycloak
 ```
+
+Keycloak imports the `jobboard` realm (roles, demo accounts, frontend client) from [`Backend/keycloak/jobboard-realm.json`](Backend/keycloak/jobboard-realm.json) on its first start. Its admin console is http://localhost:8180 (`admin` / `admin`).
 
 Schemas are created automatically on first start (`spring.jpa.hibernate.ddl-auto=update`, Mongoose models).
 
@@ -281,7 +287,19 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The dev server forwards `/api/**` to the gateway on port 8080, so nothing else needs configuring. If the pipeline is empty, click **Load demo data**. Move a card to another column, then open **Notifications** to see the e-mail that RabbitMQ delivered. Details: [`Frontend/README.md`](Frontend/README.md).
+Open http://localhost:5173. Visitors see the open jobs. Click **Sign in** and use one of the accounts below: each role lands in its own space. The dev server forwards `/api/**` to the gateway on port 8080. Details: [`Frontend/README.md`](Frontend/README.md).
+
+#### Accounts and roles
+
+Every demo account uses the password `password` (local use only). **Create an account** on the sign-in page always makes a candidate.
+
+| Account | Role | Lands on | Can do |
+|---|---|---|---|
+| `candidate@jobboard.local` | Candidate | **Find a job** | complete their profile, apply to open jobs, follow and withdraw **their own** applications |
+| `recruiter@jobboard.local` | Recruiter | **Pipeline** | post and edit jobs, add categories, manage candidates, move applications, schedule interviews, read sent e-mails |
+| `admin@jobboard.local` | Administrator | **Pipeline** | everything a recruiter can do, plus deletions, test e-mails and the **System** page |
+
+A role can't open another role's pages: the frontend shows "This page isn't for your account", and the API Gateway refuses the calls with `403` (see [Security](#security-notes)).
 
 ![Recruiter desk pipeline](Frontend/docs/screenshots/pipeline.png)
 
@@ -402,6 +420,30 @@ Errors from the Java services follow [RFC 7807](https://www.rfc-editor.org/rfc/r
   "detail": "Candidate already applied for this job", "instance": "/api/applications" }
 ```
 
+### Authentication
+
+Every route is called **through the gateway**, which checks the Keycloak token (OAuth2 resource server, Chapitre 8):
+
+| Who | Allowed |
+|---|---|
+| Anyone | `GET /api/jobs/**`, `GET /api/categories/**`, health, Swagger |
+| `CANDIDATE` | `/api/candidates/me`, `/api/applications/me/**` (their own data only) |
+| `RECRUITER` | jobs and categories, candidates, applications, interviews, reading notifications |
+| `ADMIN` | everything a recruiter can do, plus every `DELETE`, `POST /api/notifications/test` and the gateway actuator |
+
+Get a token for the curl examples below (the frontend client allows the password grant for this purpose):
+
+```bash
+TOKEN=$(curl -s -d grant_type=password -d client_id=jobboard-frontend \
+  -d username=recruiter@jobboard.local -d password=password \
+  http://localhost:8180/realms/jobboard/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/candidates
+```
+
+Add `-H "Authorization: Bearer $TOKEN"` to each example. To try the API without Keycloak, start the gateway with `JOBBOARD_SECURITY_ENABLED=false`: every route is then open, as before.
+
+The gateway also forwards the verified identity to the services as `X-User-Email`, `X-User-Name` and `X-User-Roles`. It removes those headers from incoming requests first, so a client can't impersonate someone else.
+
 ### Candidates (`ms-candidate`)
 
 | Method | Path | Description |
@@ -414,6 +456,9 @@ Errors from the Java services follow [RFC 7807](https://www.rfc-editor.org/rfc/r
 | PUT | `/api/candidates/{id}/address/{addressId}` | attach an existing address |
 | DELETE | `/api/candidates/{id}/address` | detach the address |
 | GET/POST/PUT/DELETE | `/api/addresses[/{id}]` | address CRUD |
+| GET | `/api/candidates/me` | signed-in candidate's profile (`404` until created) |
+| PUT | `/api/candidates/me` | create or update that profile; the e-mail always comes from the token |
+| GET | `/api/candidates/by-email?email=` | lookup used by `ms-application` |
 
 ```bash
 curl -X POST http://localhost:8080/api/candidates -H 'Content-Type: application/json' -d '{
@@ -456,6 +501,9 @@ curl -X POST http://localhost:8080/api/jobs -H 'Content-Type: application/json' 
 | PUT | `/api/applications/{id}` | update motivation/date |
 | PATCH | `/api/applications/{id}` | change status; emits `application.status.changed` |
 | DELETE | `/api/applications/{id}` | delete |
+| GET | `/api/applications/me` | signed-in candidate's applications |
+| POST | `/api/applications/me` | apply as the signed-in candidate (`{jobId, motivation}`); `409` until they have a profile |
+| PATCH | `/api/applications/me/{id}/withdraw` | withdraw their own application (`403` for someone else's, `409` once decided) |
 
 ```bash
 curl -X POST http://localhost:8080/api/applications -H 'Content-Type: application/json' \
@@ -513,6 +561,7 @@ curl -X POST http://localhost:8080/api/interviews -H 'Content-Type: application/
 | Notifications | `ms-notification` | topic consumers, dead-letter exchange, idempotency on `eventId`, HTML templates, simulated or real SMTP |
 | API Gateway | `api-gateway` | discovery-based routing, random load balancing on `ms-candidate`, circuit breaker with `503` fallback, aggregated Swagger |
 | Discovery and config | `eureka-server`, `config-server` | registration of Java and Node services, central YAML configuration |
+| Sign-in and roles | Keycloak, `api-gateway` | Keycloak login and self-registration, JWT validation at the gateway, three roles with their own spaces, identity forwarded to the services, candidate self-service (`/me`) with ownership checks |
 | Recruiter desk | `Frontend` | drag-and-drop pipeline with optimistic status changes, job/category/candidate CRUD, interview agenda, sent e-mails, service health and Eureka registry, demo data loader |
 | Monolith UI | `JobBoard_Symfony_6_4` | public search, job details, candidate applications, company job CRUD (ownership + CSRF + validation), admin dashboard |
 
@@ -540,8 +589,8 @@ curl -X POST http://localhost:8080/api/interviews -H 'Content-Type: application/
 
 | Component | Command | What it covers |
 |---|---|---|
-| Frontend | `cd Frontend && npm run typecheck && npm test && npm run build` | API error parsing, gateway fallback, pipeline grouping, Pipeline page (columns, status change, empty state, gateway down) |
-| Java services | `cd Backend && mvn verify` | MockMvc API tests on H2 for candidate, job and application (CRUD, validation, conflicts, Feign 404/503, outbox events); gateway fallback contract |
+| Frontend | `cd Frontend && npm run typecheck && npm test && npm run build` | API client (errors, bearer token), roles and route guards, per-role navigation, pipeline, application tracker |
+| Java services | `cd Backend && mvn verify` | MockMvc API tests on H2 for candidate, job and application (CRUD, validation, conflicts, Feign 404/503, outbox events, `/me` endpoints and ownership); gateway role rules, identity headers and fallback |
 | `ms-interview` | `cd Backend/ms-interview && npm test` | routing, validation, role enforcement, error handling (no MongoDB needed) |
 | `ms-notification` | `cd Backend/ms-notification && python -m pytest` | health, events, idempotency, e-mail rendering, RabbitMQ handling |
 | Symfony app | `cd JobBoard_Symfony_6_4 && php vendor/bin/simple-phpunit` | login, role-based access, job ownership, CSRF, form validation (isolated SQLite DB rebuilt per run) |
@@ -572,7 +621,7 @@ For a shared or production environment:
 
 1. Replace every lab credential (`root/root`, `app/app`, `guest/guest`, Keycloak `admin/admin`) with secrets injected through environment variables or a secrets manager.
 2. Keep only the gateway port public; leave service and database ports on the internal network.
-3. Turn on JWT validation at the gateway, reusing the Keycloak setup from [`chapitre-8-atelier-1`](chapitre-8-atelier-1/), and set `ENFORCE_RECRUITER=true` on `ms-interview`.
+3. Keep `JOBBOARD_SECURITY_ENABLED=true` (the default), point `KEYCLOAK_ISSUER_URI`/`KEYCLOAK_JWK_SET_URI` at your Keycloak, turn off the password grant on the `jobboard-frontend` client, and set `ENFORCE_RECRUITER=true` on `ms-interview`.
 4. Replace `ddl-auto: update` with versioned migrations (Flyway/Liquibase).
 5. Set `SMTP_ENABLED=true` with real SMTP credentials and `ALLOW_TEST_ENDPOINTS=false` on `ms-notification`.
 6. Push images to a registry and deploy with your orchestrator of choice (for example Kubernetes). The services are stateless apart from their databases.
@@ -584,7 +633,9 @@ The workshop [`atelier-8-docker`](atelier-8-docker/) shows running `ms-candidate
 ## Security notes
 
 - Credentials in `docker-compose.yml`, `.env.example` files and Keycloak realm exports are **lab placeholders**; no real secret is committed.
-- The product gateway does **not** enforce JWT by default, to keep local CRUD demos simple. JWT enforcement is implemented and graded in `chapitre-8-atelier-1` (gateway) and `chapitre-8-atelier-2` (resource server).
+- The API Gateway is an **OAuth2 resource server**. It validates the Keycloak JWT (signature, issuer, expiry), maps the realm roles to `ROLE_*` authorities and applies the role rules in [`SecurityConfig`](Backend/api-gateway/src/main/java/tn/esprit/awd/gateway/config/SecurityConfig.java). Routes not listed there are admin-only. That includes the raw discovery routes (`/ms-candidate/**`, …), which would otherwise bypass the rules.
+- Candidates only reach `/me` endpoints. The services take the identity from the `X-User-Email` header that the gateway sets and strips from client requests. Ownership is checked in `ms-application`, so a candidate can only withdraw their own application.
+- The services trust those headers, so they must only be reachable through the gateway. Keep their ports off the public network (see [Deployment](#deployment)).
 - `ms-interview` reads roles from the `X-Roles` header or the JWT payload **without verifying the signature**. It relies on the gateway having validated the token, so never expose it directly.
 - Write endpoints validate their payloads (Bean Validation, Pydantic, Symfony Validator). The Symfony app protects forms with CSRF tokens and checks job ownership.
 
@@ -606,7 +657,8 @@ The workshop [`atelier-8-docker`](atelier-8-docker/) shows running `ms-candidate
 ### Known limitations
 
 - `ms-notification` listens for `job.availability.changed`, but `ms-job` does not publish that event yet.
-- The React frontend has no login yet; it relies on the gateway's open default profile (Keycloak is only enforced in the chapter 8 workshops).
+- Candidates see the "Interview" status of an application but not the interview slot itself; slots are visible to recruiters only.
+- The Symfony reference app keeps its own accounts; it does not use Keycloak.
 - Database schemas are managed by Hibernate `ddl-auto` instead of versioned migrations.
 
 ---

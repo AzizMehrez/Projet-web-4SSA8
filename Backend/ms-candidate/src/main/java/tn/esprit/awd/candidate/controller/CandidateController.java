@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,8 +12,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.awd.candidate.dto.CandidateRequest;
 import tn.esprit.awd.candidate.dto.CandidateResponse;
@@ -37,6 +41,35 @@ public class CandidateController {
     @GetMapping
     public List<CandidateResponse> findAll() {
         return candidateService.findAll();
+    }
+
+    /** Set by the API Gateway from the verified Keycloak token; clients cannot send it themselves. */
+    static final String USER_EMAIL = "X-User-Email";
+
+    @Operation(summary = "Profil du candidat connecté (identité transmise par la gateway)")
+    @GetMapping("/me")
+    public CandidateResponse me(@RequestHeader(value = USER_EMAIL, required = false) String email) {
+        return candidateService.findByEmail(requireIdentity(email));
+    }
+
+    @Operation(summary = "Créer ou mettre à jour le profil du candidat connecté")
+    @PutMapping("/me")
+    public CandidateResponse saveMe(@RequestHeader(value = USER_EMAIL, required = false) String email,
+                                    @Valid @RequestBody CandidateRequest request) {
+        return candidateService.saveOwnProfile(requireIdentity(email), request);
+    }
+
+    @Operation(summary = "Trouver un candidat par e-mail (appel interne de ms-application)")
+    @GetMapping("/by-email")
+    public CandidateResponse findByEmail(@RequestParam String email) {
+        return candidateService.findByEmail(email);
+    }
+
+    private static String requireIdentity(String email) {
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in through the API Gateway first");
+        }
+        return email;
     }
 
     @Operation(summary = "Obtenir un candidat par id")

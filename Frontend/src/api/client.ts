@@ -35,6 +35,8 @@ export function errorMessage(status: number, body: unknown): string {
   }
   if (typeof body === 'string' && body.trim() && body.length < 200) return body.trim();
   if (status === 0) return 'The API Gateway cannot be reached. Start it on port 8080.';
+  if (status === 401) return 'Your session has expired. Sign in again.';
+  if (status === 403) return "Your account doesn't have access to this.";
   if (status === 404) return 'Not found.';
   if (status >= 500) return 'The service is unavailable right now.';
   return `Request failed (HTTP ${status}).`;
@@ -50,15 +52,25 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
+/** Returns a fresh access token for the signed-in user, or undefined for visitors. Set by the AuthProvider. */
+type TokenProvider = () => Promise<string | undefined>;
+let tokenProvider: TokenProvider = async () => undefined;
+
+export function setTokenProvider(provider: TokenProvider) {
+  tokenProvider = provider;
+}
+
 export async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = await tokenProvider().catch(() => undefined);
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   let response: Response;
   try {
     response = await fetch(url, {
       method,
-      headers: body === undefined ? { Accept: 'application/json' } : {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

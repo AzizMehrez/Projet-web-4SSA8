@@ -61,6 +61,35 @@ class CandidateApiTest {
     }
 
     @Test
+    void signedInCandidateManagesOwnProfile() throws Exception {
+        mvc.perform(get("/api/candidates/me").header("X-User-Email", "sami@example.com"))
+                .andExpect(status().isNotFound());
+
+        // The e-mail always comes from the gateway header, never from the body.
+        mvc.perform(put("/api/candidates/me").header("X-User-Email", "sami@example.com")
+                        .contentType(MediaType.APPLICATION_JSON).content(SAMI.replace("sami@example.com", "other@x.tn")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("sami@example.com"));
+
+        mvc.perform(put("/api/candidates/me").header("X-User-Email", "sami@example.com")
+                        .contentType(MediaType.APPLICATION_JSON).content(SAMI.replace("Sami", "Samir")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstname").value("Samir"));
+
+        mvc.perform(get("/api/candidates/me").header("X-User-Email", "SAMI@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstname").value("Samir"));
+        mvc.perform(get("/api/candidates/by-email").param("email", "sami@example.com"))
+                .andExpect(jsonPath("$.id").value(1));
+        mvc.perform(get("/api/candidates")).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void ownProfileNeedsTheGatewayIdentity() throws Exception {
+        mvc.perform(get("/api/candidates/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void updatesAndDeletesCandidate() throws Exception {
         mvc.perform(post("/api/candidates").contentType(MediaType.APPLICATION_JSON).content(SAMI))
                 .andExpect(status().isCreated());

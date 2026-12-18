@@ -84,6 +84,14 @@ describe('ms-interview HTTP API', () => {
     assert.equal(denied.status, 403);
     const allowed = await strict.call('/api/interviews', { method: 'POST', body, headers: { 'x-roles': 'ROLE_RECRUITER' } });
     assert.equal(allowed.status, 201);
+    const candidate = await strict.call('/api/interviews', { method: 'POST', body, headers: { 'x-roles': 'CANDIDATE' } });
+    assert.equal(candidate.status, 403);
+  });
+
+  test('administrators may manage interviews too', async () => {
+    const body = JSON.stringify({ applicationId: 1, slotStart: '2027-01-10T09:00:00Z', slotEnd: '2027-01-10T10:00:00Z' });
+    const admin = await strict.call('/api/interviews', { method: 'POST', body, headers: { 'x-roles': 'ADMIN' } });
+    assert.equal(admin.status, 201);
   });
 
   test('internal errors are not leaked to clients', async () => {

@@ -120,6 +120,51 @@ class ApplicationApiTest {
     }
 
     @Test
+    void signedInCandidateAppliesFollowsAndWithdraws() throws Exception {
+        when(candidates.byEmail("sami@example.com")).thenReturn(new CandidateClient.Profile(1L, "sami@example.com"));
+
+        mvc.perform(get("/api/applications/me").header("X-User-Email", "sami@example.com"))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/applications/me").header("X-User-Email", "sami@example.com")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"jobId\":1,\"motivation\":\"Hi\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.candidateId").value(1))
+                .andExpect(header().string("Location", containsString("/api/applications/1")));
+        mvc.perform(get("/api/applications/me").header("X-User-Email", "sami@example.com"))
+                .andExpect(jsonPath("$[0].status").value("SUBMITTED"));
+
+        mvc.perform(patch("/api/applications/me/1/withdraw").header("X-User-Email", "sami@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WITHDRAWN"));
+    }
+
+    @Test
+    void candidateCannotTouchSomeoneElsesApplication() throws Exception {
+        mvc.perform(post("/api/applications").contentType(MediaType.APPLICATION_JSON).content(APPLY));
+        when(candidates.byEmail("intruder@example.com"))
+                .thenReturn(new CandidateClient.Profile(2L, "intruder@example.com"));
+
+        mvc.perform(patch("/api/applications/me/1/withdraw").header("X-User-Email", "intruder@example.com"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/applications/me").header("X-User-Email", "intruder@example.com"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void applyingNeedsAProfileAndAnIdentity() throws Exception {
+        var request = Request.create(Request.HttpMethod.GET, "/api/candidates/by-email", Map.of(), null,
+                StandardCharsets.UTF_8, null);
+        when(candidates.byEmail("new@example.com"))
+                .thenThrow(new FeignException.NotFound("missing", request, null, Map.of()));
+
+        mvc.perform(post("/api/applications/me").header("X-User-Email", "new@example.com")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"jobId\":1}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Create your candidate profile before applying"));
+        mvc.perform(get("/api/applications/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void validatesRequestBody() throws Exception {
         mvc.perform(post("/api/applications").contentType(MediaType.APPLICATION_JSON).content("{\"jobId\":-1}"))
                 .andExpect(status().isBadRequest());

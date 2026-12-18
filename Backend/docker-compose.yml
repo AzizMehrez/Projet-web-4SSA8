@@ -53,10 +53,13 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:25.0.0
-    command: ["start-dev"]
+    # Imports the "jobboard" realm (roles, demo users, frontend client) on first start.
+    command: ["start-dev", "--import-realm"]
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
     ports: ["8180:8080"]
 
   eureka-server:
@@ -76,7 +79,10 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       SPRING_CONFIG_IMPORT: optional:configserver:http://config-server:8888
       NOTIFICATION_URI: http://ms-notification:8085
-    depends_on: [eureka-server, config-server, ms-notification]
+      # Tokens are issued to the browser by http://localhost:8180, keys are fetched inside the network.
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/jobboard
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/jobboard/protocol/openid-connect/certs
+    depends_on: [eureka-server, config-server, ms-notification, keycloak]
 
   ms-candidate:
     build: ./ms-candidate

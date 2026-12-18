@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { notificationsApi } from '../api/endpoints';
+import { useAuth } from '../auth/AuthContext';
 import { Icon } from '../components/Icon';
 import { Empty, ErrorNotice } from '../components/Notice';
 import { useToast } from '../components/Toast';
@@ -11,6 +12,7 @@ const loadNotifications = async () => (await notificationsApi.list(100)).notific
 export function NotificationsPage() {
   const resource = useResource(loadNotifications);
   const toast = useToast();
+  const isAdmin = useAuth().user?.role === 'ADMIN';
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -41,29 +43,31 @@ export function NotificationsPage() {
           </p>
         </div>
         <div className="toolbar">
-          <form
-            className="toolbar"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendTest();
-            }}
-          >
-            <label className="visually-hidden" htmlFor="test-email">
-              Send a test e-mail to
-            </label>
-            <input
-              id="test-email"
-              className="input"
-              type="email"
-              required
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <button className="btn" type="submit" disabled={sending}>
-              <Icon name="mail" /> {sending ? 'Sending…' : 'Send test e-mail'}
-            </button>
-          </form>
+          {isAdmin && (
+            <form
+              className="toolbar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendTest();
+              }}
+            >
+              <label className="visually-hidden" htmlFor="test-email">
+                Send a test e-mail to
+              </label>
+              <input
+                id="test-email"
+                className="input"
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <button className="btn" type="submit" disabled={sending}>
+                <Icon name="mail" /> {sending ? 'Sending…' : 'Send test e-mail'}
+              </button>
+            </form>
+          )}
           <button className="btn btn-quiet" onClick={() => void resource.reload()} disabled={resource.loading}>
             <Icon name="refresh" /> Refresh
           </button>

@@ -442,6 +442,108 @@ legend {
   transform: translateX(14px);
 }
 
+/* ------------------------------------------------------------------ signed-in user */
+.sidebar-foot {
+  display: grid;
+  gap: var(--s3);
+}
+
+.user {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: var(--s1) var(--s2);
+  align-items: center;
+}
+
+.user .avatar {
+  background: var(--hl);
+  color: var(--ink);
+}
+
+.user-text {
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.user-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.user-text small {
+  color: var(--ink-faint);
+  font-size: var(--t-xs);
+}
+
+.user .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.sign-in small {
+  font-size: var(--t-xs);
+}
+
+code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--paper-deep);
+}
+
+/* ------------------------------------------------------------------ candidate: application tracker */
+.tracker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-xs);
+  counter-reset: none;
+}
+
+.tracker li {
+  flex: 1 1 0;
+  min-width: 82px;
+  padding: 6px var(--s2) 0;
+  border-top: 4px solid var(--rule);
+  color: var(--ink-faint);
+}
+
+.tracker li.is-done {
+  border-top-color: var(--st-review);
+  color: var(--ink-soft);
+}
+
+.tracker li.is-current {
+  border-top-color: var(--hl);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tracker li.is-decision {
+  border-top-color: var(--tone);
+  color: var(--tone);
+}
+
+.profile-form {
+  display: grid;
+  gap: var(--s4);
+  max-width: 640px;
+  padding: var(--s5);
+}
+
 /* ------------------------------------------------------------------ notices */
 .notice {
   display: flex;
@@ -1223,8 +1325,18 @@ legend {
   }
 
   .nav-count,
+  .gateway-status {
+    display: none !important;
+  }
+
   .sidebar-foot {
-    display: none;
+    width: 100%;
+    margin-top: 0;
+    padding: var(--s2) 0 0;
+  }
+
+  .sign-in {
+    flex-direction: row;
   }
 
   .main {
@@ -1257,4 +1369,10 @@ legend {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+.input[readonly] {
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  cursor: default;
 }

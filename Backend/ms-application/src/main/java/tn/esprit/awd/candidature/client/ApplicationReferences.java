@@ -24,6 +24,19 @@ public class ApplicationReferences {
         return lookup("ms-candidate", "Candidate", id, () -> candidates.get(id));
     }
 
+    /** The candidate profile of the signed-in user, or empty when they have not created one yet. */
+    public java.util.Optional<CandidateClient.Profile> candidateByEmail(String email) {
+        return java.util.Optional.ofNullable(breakers.create("ms-candidate").run(() -> {
+            try {
+                return candidates.byEmail(email);
+            } catch (FeignException.NotFound missing) {
+                return null;
+            }
+        }, failure -> {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "ms-candidate is unavailable", failure);
+        }));
+    }
+
     public JobClient.Job job(Long id) {
         JobClient.Job job = lookup("ms-job", "Job", id, () -> jobs.get(id));
         if (job.available() == null) {

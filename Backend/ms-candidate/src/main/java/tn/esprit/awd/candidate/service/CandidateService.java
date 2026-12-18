@@ -35,6 +35,21 @@ public class CandidateService {
         return CandidateMapper.toResponse(getCandidate(id));
     }
 
+    @Transactional(readOnly = true)
+    public CandidateResponse findByEmail(String email) {
+        return candidateRepository.findByEmailIgnoreCase(email)
+                .map(CandidateMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("No candidate profile for " + email));
+    }
+
+    /** Creates or updates the profile of the signed-in candidate; the e-mail always comes from the token. */
+    public CandidateResponse saveOwnProfile(String email, CandidateRequest request) {
+        CandidateRequest own = new CandidateRequest(request.firstname(), request.lastname(), email, request.address());
+        return candidateRepository.findByEmailIgnoreCase(email)
+                .map(existing -> update(existing.getId(), own))
+                .orElseGet(() -> create(own));
+    }
+
     public CandidateResponse create(CandidateRequest request) {
         if (candidateRepository.existsByEmailIgnoreCase(request.email())) {
             throw new ConflictException("A candidate with email " + request.email() + " already exists");

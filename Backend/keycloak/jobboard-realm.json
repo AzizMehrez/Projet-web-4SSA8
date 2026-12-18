@@ -1,0 +1,86 @@
+{
+  "realm": "jobboard",
+  "displayName": "JobBoard",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Platform administrator: everything, including deletions and system health" },
+      { "name": "RECRUITER", "description": "Recruiter: jobs, candidates, applications pipeline, interviews" },
+      { "name": "CANDIDATE", "description": "Candidate: own profile and own applications" }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-jobboard",
+    "description": "Roles given to every new account (self-registration creates candidates)",
+    "composite": true,
+    "composites": {
+      "realm": ["offline_access", "uma_authorization", "CANDIDATE"]
+    }
+  },
+  "users": [
+    {
+      "username": "admin@jobboard.local",
+      "email": "admin@jobboard.local",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "recruiter@jobboard.local",
+      "email": "recruiter@jobboard.local",
+      "emailVerified": true,
+      "firstName": "Rania",
+      "lastName": "Recruiter",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["RECRUITER"]
+    },
+    {
+      "username": "candidate@jobboard.local",
+      "email": "candidate@jobboard.local",
+      "emailVerified": true,
+      "firstName": "Sami",
+      "lastName": "Candidate",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["CANDIDATE"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "jobboard-frontend",
+      "name": "JobBoard web app",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "rootUrl": "http://localhost:5173",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*",
+        "http://localhost:4173/*",
+        "http://127.0.0.1:4173/*"
+      ],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://127.0.0.1:5173/*##http://localhost:4173/*##http://127.0.0.1:4173/*"
+      }
+    }
+  ]
+}

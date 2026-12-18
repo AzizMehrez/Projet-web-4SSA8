@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+echo "[0/3] Starting Keycloak, MongoDB and RabbitMQ in Docker (sign-in, interviews, e-mails)..."
+docker compose up -d keycloak mongo-interview rabbitmq || echo "Docker is not available: sign-in, interviews and e-mails will not work."
+
 echo "[1/3] Building Java modules..."
 mvn -DskipTests package
 
@@ -25,4 +28,5 @@ echo "Gateway:       http://localhost:8080/actuator/health"
 echo "Candidate:     http://localhost:8081/actuator/health"
 echo "Interview:     http://localhost:8084/health"
 echo "Notification:  http://localhost:8085/actuator/health"
+echo "Keycloak:      http://localhost:8180 (admin / admin)"
 echo "Stop with: pkill -f 'spring-boot:run' ; pkill -f 'uvicorn app.main'"

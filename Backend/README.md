@@ -73,4 +73,4 @@ Or use `./start-all.sh` / `start-all.bat` after infra is up.
 
 ## Security
 
-Keycloak is available on `:8180` for labs. Graded JWT enforcement lives in `chapitre-8-atelier-*`. JobBoard Gateway JWT is **optional** (off by default for local CRUD demos).
+Keycloak runs on `:8180` and imports the `jobboard` realm from [`keycloak/jobboard-realm.json`](keycloak/jobboard-realm.json): roles `ADMIN`, `RECRUITER` and `CANDIDATE`, and demo accounts `admin@`, `recruiter@` and `candidate@jobboard.local` (password `password`). The gateway validates the JWT and enforces the role rules in `api-gateway/.../SecurityConfig.java`. Set `JOBBOARD_SECURITY_ENABLED=false` on the gateway to open every route, for example to use curl without a token.

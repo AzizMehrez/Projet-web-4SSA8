@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ApiError } from '../api/client';
 import { applicationsApi, categoriesApi, jobsApi } from '../api/endpoints';
 import type { Application, Category, Job, JobInput } from '../api/types';
+import { useAuth } from '../auth/AuthContext';
 import { Drawer } from '../components/Drawer';
 import { Icon } from '../components/Icon';
 import { Empty, ErrorNotice, InlineError } from '../components/Notice';
@@ -28,6 +29,7 @@ const loadJobs = async (): Promise<JobsData> => {
 export function JobsPage() {
   const resource = useResource(loadJobs);
   const toast = useToast();
+  const isAdmin = useAuth().user?.role === 'ADMIN';
   const [category, setCategory] = useState<number | 'all'>('all');
   const [editing, setEditing] = useState<Job | 'new'>();
   const [newCategory, setNewCategory] = useState('');
@@ -180,9 +182,11 @@ export function JobsPage() {
                     <button className="btn btn-quiet btn-sm" onClick={() => setEditing(job)}>
                       <Icon name="edit" /> Edit
                     </button>
-                    <button className="btn btn-quiet btn-sm" onClick={() => void remove(job)}>
-                      <Icon name="trash" /> Delete
-                    </button>
+                    {isAdmin && (
+                      <button className="btn btn-quiet btn-sm" onClick={() => void remove(job)}>
+                        <Icon name="trash" /> Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>

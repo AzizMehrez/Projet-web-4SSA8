@@ -19,6 +19,9 @@ export const candidatesApi = {
   create: (input: CandidateInput) => http.post<Candidate>('/api/candidates', input),
   update: (id: number, input: CandidateInput) => http.put<Candidate>(`/api/candidates/${id}`, input),
   remove: (id: number) => http.del(`/api/candidates/${id}`),
+  /** Signed-in candidate's own profile (404 until they create it). */
+  me: () => http.get<Candidate>('/api/candidates/me'),
+  saveMe: (input: CandidateInput) => http.put<Candidate>('/api/candidates/me', input),
 };
 
 export const categoriesApi = {
@@ -43,6 +46,10 @@ export const applicationsApi = {
   changeStatus: (id: number, status: ApplicationStatus) =>
     http.patch<Application>(`/api/applications/${id}`, { status }),
   remove: (id: number) => http.del(`/api/applications/${id}`),
+  /** Signed-in candidate's own applications. */
+  mine: () => http.get<Application[]>('/api/applications/me'),
+  applyAsMe: (jobId: number, motivation: string) => http.post<Application>('/api/applications/me', { jobId, motivation }),
+  withdrawMine: (id: number) => http.patch<Application>(`/api/applications/me/${id}/withdraw`),
 };
 
 export const interviewsApi = {
