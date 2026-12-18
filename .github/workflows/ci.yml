@@ -75,3 +75,24 @@ jobs:
       - run: php vendor/bin/simple-phpunit
         env:
           SYMFONY_DEPRECATIONS_HELPER: disabled
+
+  monolith-and-workshops:
+    name: Spring monolith + workshop projects (Maven)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Workshop 1 monolith (tests on H2)
+        run: mvn -B -ntp verify
+        working-directory: BackEndRestFul_SpringBoot/awd-monolith
+      - name: Build every graded workshop project
+        run: |
+          for pom in chapitre-*/*/pom.xml atelier-*/*/pom.xml; do
+            echo "::group::$(dirname "$pom")"
+            mvn -B -ntp -q -f "$pom" verify
+            echo "::endgroup::"
+          done
