@@ -71,10 +71,18 @@ def client(test_settings, test_repo):
     """FastAPI TestClient with overridden dependencies."""
     from app.main import app
     from app.repositories import event_repository
+    from app.services import event_processor, notification_service
 
-    # Override repository singleton during test
+    # Point the repository singleton at this test's database, and drop the singletons that captured
+    # a previous test's repository: its temp file is deleted after that test (on Linux the delete
+    # succeeds even while open, so a stale service would write to an empty database without tables).
     event_repository._global_repository = test_repo
+    event_processor._global_event_processor = None
+    notification_service._global_notification_service = None
 
     with TestClient(app) as test_client:
         yield test_client
+
+    event_processor._global_event_processor = None
+    notification_service._global_notification_service = None
 
