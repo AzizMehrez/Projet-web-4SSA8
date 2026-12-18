@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  java-services:
+    name: Java services (Maven build + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B -ntp verify
+
+  ms-interview:
+    name: ms-interview (Node)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/ms-interview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: Backend/ms-interview/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  ms-notification:
+    name: ms-notification (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/ms-notification
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: Backend/ms-notification/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  symfony-reference:
+    name: Symfony reference app (PHP)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: JobBoard_Symfony_6_4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, intl, mbstring
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: php bin/console lint:twig templates
+      - run: php bin/console lint:container
+      - run: php vendor/bin/simple-phpunit
+        env:
+          SYMFONY_DEPRECATIONS_HELPER: disabled
