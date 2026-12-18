@@ -37,6 +37,8 @@ Thumbs.db
 
 # Env / secrets
 .env
+# Symfony commits its non-secret defaults file (secrets go in .env.local)
+!JobBoard_Symfony_6_4/.env
 .env.local
 .env.*.local
 **/.env.local
