@@ -74,6 +74,14 @@ springdoc:
         url: /ms-candidate/v3/api-docs
       - name: Job
         url: /ms-job/v3/api-docs
+
+---
+# Verbose routing / load-balancing traces (Chapitre 5 demo):
+#   mvn -pl api-gateway spring-boot:run -Dspring-boot.run.profiles=debug
+spring:
+  config:
+    activate:
+      on-profile: debug
 logging:
   level:
     org.springframework.cloud.gateway: DEBUG

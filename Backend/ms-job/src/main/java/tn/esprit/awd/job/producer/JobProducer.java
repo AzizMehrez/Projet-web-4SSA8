@@ -1,11 +1,15 @@
 package tn.esprit.awd.job.producer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 @Service
 public class JobProducer {
+
+    private static final Logger log = LoggerFactory.getLogger(JobProducer.class);
 
     private final ObjectProvider<RabbitTemplate> rabbitTemplate;
 
@@ -16,14 +20,14 @@ public class JobProducer {
     public void envoyerNotification(String message) {
         RabbitTemplate template = rabbitTemplate.getIfAvailable();
         if (template == null) {
-            System.out.println("RabbitMQ unavailable — skip notification: " + message);
+            log.warn("RabbitMQ unavailable — skipping notification: {}", message);
             return;
         }
         try {
             template.convertAndSend("jobQueue", message);
-            System.out.println("Notification envoyée à RabbitMQ : " + message);
+            log.info("Notification envoyée à RabbitMQ : {}", message);
         } catch (Exception ex) {
-            System.out.println("RabbitMQ publish failed — " + ex.getMessage() + " | " + message);
+            log.warn("RabbitMQ publish failed ({}) — notification dropped: {}", ex.getMessage(), message);
         }
     }
 }
