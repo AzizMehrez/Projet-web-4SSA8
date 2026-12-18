@@ -12,7 +12,8 @@ No SPA is shipped in this repository yet (Approach A consolidation).
 
 Until a SPA exists, use the Symfony reference app:
 
-- `JobBoard_Symfony_6_4/` — Twig company job CRUD talks to the microservices era APIs where wired
+- `JobBoard_Symfony_6_4/` — the Symfony/Twig monolith baseline (own SQLite/MySQL database).
+  It does **not** call the microservices; it is the starting point the platform was decomposed from.
 
 ## Future SPA
 

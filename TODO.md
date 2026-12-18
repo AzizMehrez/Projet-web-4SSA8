@@ -11,7 +11,19 @@
 - [x] Rewrite platform README
 - [ ] Optional: SPA under `Frontend/`
 - [ ] Optional: enforce JWT on JobBoard Gateway (prod profile)
-- [ ] Optional: CI pipeline on GitHub Actions
+- [x] CI pipeline on GitHub Actions (Maven, Node, Python, Symfony)
+
+## Final integration (2026-12-18)
+
+- [x] Merge atelier-8-deploy-un-ms + atelier-docker-compose (Docker workshop, Compose fixes)
+- [x] Record already-consolidated branches (Eureka, Actuator, Prosit1, chapitre-2, samer-mfarrej)
+- [x] Symfony app installs and tests from a clean clone (.env defaults, test env)
+- [x] Validate Symfony company job forms
+- [x] Gateway fallback returns 503; gateway DEBUG logs behind `debug` profile
+- [x] Single config source (`Backend/config-repo`)
+- [x] Test suites: Java (MockMvc), ms-interview (node:test), Symfony (functional)
+- [ ] Publish `job.availability.changed` from ms-job (consumer already exists in ms-notification)
+- [ ] Versioned DB migrations (Flyway/Liquibase) instead of `ddl-auto: update`
 
 ## Team
 

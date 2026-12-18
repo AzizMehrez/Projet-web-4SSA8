@@ -20,11 +20,15 @@ Java 17 / Spring Boot 3.3 / Spring Cloud 2023.0, plus Node `ms-interview` and Py
 | Job created → Candidate | durable queue `jobQueue` | Chapitre 7 console notification |
 | Application / Interview lifecycle → Notification | topic `jobboard.exchange` | Consumed by `ms-notification` |
 
-## Build Java modules
+## Build and test
 
 ```bash
-mvn -q -DskipTests package
+mvn verify                          # build + tests of the 6 Java modules
+(cd ms-interview && npm ci && npm test)
+(cd ms-notification && pip install -r requirements.txt && python -m pytest)
 ```
+
+The Java Dockerfiles copy `target/*.jar`, so run `mvn -DskipTests package` before `docker compose build`.
 
 `ms-interview` is **not** a Maven module (Node). `ms-notification` is Python.
 
@@ -60,7 +64,7 @@ Or use `./start-all.sh` / `start-all.bat` after infra is up.
 
 | Path | Service |
 |---|---|
-| `/api/candidates/**`, `/api/addresses/**` | ms-candidate (+ CB fallback) |
+| `/api/candidates/**`, `/api/addresses/**` | ms-candidate (+ CB fallback, `503` when down) |
 | `/api/jobs/**`, `/api/categories/**` | ms-job |
 | `/api/applications/**` | ms-application |
 | `/api/interviews/**` | ms-interview |
