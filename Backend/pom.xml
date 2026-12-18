@@ -29,6 +29,15 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
+
+  <!-- Shared by every module: JUnit 5, AssertJ, Mockito, MockMvc / WebTestClient -->
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
   <modules>
     <module>eureka-server</module>
     <module>config-server</module>

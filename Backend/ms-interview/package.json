@@ -2,10 +2,11 @@
   "name": "ms-interview",
   "version": "0.0.1",
   "private": true,
-  "description": "Interview scheduling service (Validation 1 skeleton)",
+  "description": "Interview scheduling microservice (Express + MongoDB + RabbitMQ + Eureka)",
   "main": "src/app.js",
   "scripts": {
-    "start": "node src/app.js"
+    "start": "node src/app.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
