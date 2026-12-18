@@ -7,6 +7,8 @@ spring:
     config:
       server:
         native:
+          # Packaged copy of Backend/config-repo first; a local Backend/config-repo (when run from
+          # Backend/ or Backend/config-server/) overrides it so edits apply without a rebuild.
           search-locations: classpath:/config-repo,file:./config-repo,file:../config-repo
 server:
   port: 8888
