@@ -6,6 +6,7 @@
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.3-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
 [![Node](https://img.shields.io/badge/Node-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Symfony](https://img.shields.io/badge/Symfony-6.4-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 
 > **ESPRIT · Advanced Web Development (AWD) 2026–2027 · Team 4SSA8**
@@ -52,6 +53,7 @@ The project started as a **Symfony monolith** (`JobBoard_Symfony_6_4/`): one dep
 - Interview scheduling and cancellation (`ms-interview`)
 - Event-driven e-mail notifications with idempotency and an audit log (`ms-notification`)
 - Single entry point, load balancing and circuit breaker (`api-gateway`); service discovery (`eureka-server`); centralized configuration (`config-server`)
+- **Recruiter desk** (`Frontend/`): a React app on top of the gateway. It has a drag-and-drop application pipeline, jobs, candidates, interviews, sent e-mails and live service health
 - Symfony reference monolith with a server-rendered UI (public job board, candidate area, company area, admin dashboard)
 
 ---
@@ -62,9 +64,9 @@ The project started as a **Symfony monolith** (`JobBoard_Symfony_6_4/`): one dep
 
 | Item | Technology |
 |---|---|
+| Single-page app | React 18, TypeScript 5, Vite 6, React Router 6; hand-written CSS with design tokens; Vitest + Testing Library ([`Frontend/README.md`](Frontend/README.md)) |
 | Server-rendered UI | Symfony 6.4 + Twig (in `JobBoard_Symfony_6_4/`), plain CSS |
 | API exploration | Swagger UI aggregated by the gateway (springdoc-openapi) |
-| SPA | Not implemented yet; see [`Frontend/README.md`](Frontend/README.md) |
 
 ### Backend
 
@@ -104,7 +106,7 @@ The project started as a **Symfony monolith** (`JobBoard_Symfony_6_4/`): one dep
 ![Architecture diagram](Documentation/Diagrams/architecture.svg)
 
 ```text
-                     Client (Swagger UI, Postman, future SPA)
+                     Client (React recruiter desk, Swagger UI, Postman)
                                      │  HTTP
                                      ▼
                           ┌─────────────────────┐        ┌──────────────────┐
@@ -158,7 +160,7 @@ Projet-web-4SSA8/
 │   └── start-all.sh / start-all.bat  #   start everything locally without Docker
 ├── JobBoard_Symfony_6_4/             # Symfony 6.4 reference monolith (+ prosit1_livrables/)
 ├── BackEndRestFul_SpringBoot/        # Spring Boot REST monolith (Workshop 1, awd-monolith)
-├── Frontend/                         # placeholder for a future SPA
+├── Frontend/                         # ▶ React recruiter desk (Vite)    :5173
 ├── chapitre-5-API-gateway/           # workshop: dynamic gateway, LB, Swagger, circuit breaker
 ├── chapitre-8-atelier-1/             # workshop: Keycloak JWT on the gateway
 ├── chapitre-8-atelier-2/             # workshop: Keycloak JWT on the candidate service
@@ -184,7 +186,7 @@ The workshop folders (`chapitre-*`, `atelier-*`) are self-contained graded labs.
 |---|---|---|
 | JDK | 17+ | Java services |
 | Maven | 3.9+ | Java build |
-| Node.js | 20+ | `ms-interview` |
+| Node.js | 20+ | `ms-interview`, React frontend |
 | Python | 3.12+ | `ms-notification` |
 | Docker Desktop | recent | databases, RabbitMQ, Keycloak, or the full stack |
 | PHP + Composer | PHP 8.1+, Composer 2 (`pdo_sqlite`) | Symfony reference app (optional) |
@@ -271,7 +273,19 @@ Check the stack:
 | http://localhost:8080/swagger-ui.html | aggregated Swagger UI |
 | http://localhost:15672 | RabbitMQ console (`guest` / `guest`) |
 
-### 6. Start the frontend (Symfony reference app)
+### 6. Start the frontend (React recruiter desk)
+
+```bash
+cd Frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The dev server forwards `/api/**` to the gateway on port 8080, so nothing else needs configuring. If the pipeline is empty, click **Load demo data**. Move a card to another column, then open **Notifications** to see the e-mail that RabbitMQ delivered. Details: [`Frontend/README.md`](Frontend/README.md).
+
+![Recruiter desk pipeline](Frontend/docs/screenshots/pipeline.png)
+
+### 7. Optional: the Symfony reference app
 
 ```bash
 cd JobBoard_Symfony_6_4
@@ -499,11 +513,16 @@ curl -X POST http://localhost:8080/api/interviews -H 'Content-Type: application/
 | Notifications | `ms-notification` | topic consumers, dead-letter exchange, idempotency on `eventId`, HTML templates, simulated or real SMTP |
 | API Gateway | `api-gateway` | discovery-based routing, random load balancing on `ms-candidate`, circuit breaker with `503` fallback, aggregated Swagger |
 | Discovery and config | `eureka-server`, `config-server` | registration of Java and Node services, central YAML configuration |
+| Recruiter desk | `Frontend` | drag-and-drop pipeline with optimistic status changes, job/category/candidate CRUD, interview agenda, sent e-mails, service health and Eureka registry, demo data loader |
 | Monolith UI | `JobBoard_Symfony_6_4` | public search, job details, candidate applications, company job CRUD (ownership + CSRF + validation), admin dashboard |
 
 ---
 
 ## Screenshots
+
+| Recruiter desk: pipeline | Recruiter desk: candidates |
+|---|---|
+| ![Pipeline](Frontend/docs/screenshots/pipeline.png) | ![Candidates](Frontend/docs/screenshots/candidates.png) |
 
 | Eureka registry | Service health |
 |---|---|
@@ -521,6 +540,7 @@ curl -X POST http://localhost:8080/api/interviews -H 'Content-Type: application/
 
 | Component | Command | What it covers |
 |---|---|---|
+| Frontend | `cd Frontend && npm run typecheck && npm test && npm run build` | API error parsing, gateway fallback, pipeline grouping, Pipeline page (columns, status change, empty state, gateway down) |
 | Java services | `cd Backend && mvn verify` | MockMvc API tests on H2 for candidate, job and application (CRUD, validation, conflicts, Feign 404/503, outbox events); gateway fallback contract |
 | `ms-interview` | `cd Backend/ms-interview && npm test` | routing, validation, role enforcement, error handling (no MongoDB needed) |
 | `ms-notification` | `cd Backend/ms-notification && python -m pytest` | health, events, idempotency, e-mail rendering, RabbitMQ handling |
@@ -586,7 +606,7 @@ The workshop [`atelier-8-docker`](atelier-8-docker/) shows running `ms-candidate
 ### Known limitations
 
 - `ms-notification` listens for `job.availability.changed`, but `ms-job` does not publish that event yet.
-- No SPA yet; the Symfony app is the monolith baseline, not a client of the microservices.
+- The React frontend has no login yet; it relies on the gateway's open default profile (Keycloak is only enforced in the chapter 8 workshops).
 - Database schemas are managed by Hibernate `ddl-auto` instead of versioned migrations.
 
 ---

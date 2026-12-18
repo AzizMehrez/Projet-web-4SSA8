@@ -1,0 +1,66 @@
+/*
+ * JobBoard recruiter desk: design tokens.
+ * Ledger-sage paper, blue-black ink, one highlighter yellow for "this one", and a status palette that
+ * only ever encodes where an application is in the hiring pipeline.
+ */
+:root {
+  /* surfaces */
+  --paper: #edf1ea;
+  --paper-deep: #e1e8dc;
+  --sheet: #ffffff;
+  --rule: #c9d2c4;
+  --rule-strong: #9eab98;
+
+  /* ink */
+  --ink: #1c2a35;
+  --ink-soft: #46555f;
+  --ink-faint: #6b7a72;
+
+  /* the recruiter's highlighter */
+  --hl: #f3d64b;
+  --hl-soft: #f8e98f;
+
+  /* pipeline statuses */
+  --st-new: #6a7d8c;
+  --st-review: #3f6f8f;
+  --st-short: #b9770e;
+  --st-interview: #2d5bb0;
+  --st-hired: #2f7d4f;
+  --st-rejected: #b8352a;
+  --st-withdrawn: #7b6f86;
+
+  --danger: #b8352a;
+  --ok: #2f7d4f;
+
+  /* type */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+
+  /* modular scale, ratio 1.25 from a 15px base */
+  --t-xs: 0.8rem;
+  --t-sm: 0.875rem;
+  --t-base: 0.9375rem;
+  --t-md: 1.125rem;
+  --t-lg: 1.4rem;
+  --t-xl: 1.75rem;
+  --t-2xl: 2.6rem;
+
+  /* spacing (4px grid) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* radius follows hierarchy: paper items are nearly square, controls are softer */
+  --r-card: 3px;
+  --r-control: 6px;
+
+  --lift: 0 1px 0 rgb(28 42 53 / 0.06), 0 2px 6px -2px rgb(28 42 53 / 0.12);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+
+  --sidebar: 232px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
