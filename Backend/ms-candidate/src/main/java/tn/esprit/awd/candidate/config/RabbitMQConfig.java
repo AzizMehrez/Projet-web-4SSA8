@@ -3,8 +3,10 @@ package tn.esprit.awd.candidate.config;
 import org.springframework.amqp.core.Queue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 @Configuration
+@Profile("!docker")
 public class RabbitMQConfig {
 
     public static final String JOB_QUEUE = "jobQueue";

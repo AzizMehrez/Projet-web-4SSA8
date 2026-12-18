@@ -88,7 +88,12 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       SPRING_CONFIG_IMPORT: optional:configserver:http://config-server:8888
       SPRING_RABBITMQ_HOST: rabbitmq
-    depends_on: [mysql-candidate, eureka-server, config-server, rabbitmq]
+    depends_on:
+      mysql-candidate: { condition: service_healthy }
+      eureka-server: { condition: service_started }
+      config-server: { condition: service_started }
+      rabbitmq: { condition: service_started }
+    restart: on-failure
 
   ms-job:
     build: ./ms-job
@@ -112,7 +117,12 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       SPRING_CONFIG_IMPORT: optional:configserver:http://config-server:8888
       SPRING_RABBITMQ_HOST: rabbitmq
-    depends_on: [postgres-application, eureka-server, config-server, rabbitmq]
+    depends_on:
+      postgres-application: { condition: service_healthy }
+      eureka-server: { condition: service_started }
+      config-server: { condition: service_started }
+      rabbitmq: { condition: service_started }
+    restart: on-failure
 
   ms-interview:
     build: ./ms-interview
