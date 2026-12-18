@@ -10,7 +10,7 @@ import react from '@vitejs/plugin-react';
  * so no CORS configuration is needed on the backend.
  */
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+  const env = loadEnv(mode, '.', '');
   const gateway = env.VITE_GATEWAY_URL || 'http://127.0.0.1:8080';
   const host = env.VITE_SERVICES_HOST || 'http://127.0.0.1';
 
