@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/company')]
 #[IsGranted('ROLE_COMPANY')]
@@ -64,7 +65,7 @@ final class CompanyController extends AbstractController
     }
 
     #[Route('/jobs/new', name: 'company_job_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $em): Response
+    public function new(Request $request, EntityManagerInterface $em, ValidatorInterface $validator): Response
     {
         $company = $this->company($em);
         if (!$company) {
@@ -81,6 +82,9 @@ final class CompanyController extends AbstractController
             }
 
             $this->applyJobForm($job, $request);
+            if (!$this->isValidJob($job, $validator)) {
+                return $this->render('company/new.html.twig', ['job' => $job], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+            }
             $em->persist($job);
             $em->flush();
             $this->addFlash('success', 'Job created.');
@@ -94,7 +98,7 @@ final class CompanyController extends AbstractController
     }
 
     #[Route('/jobs/{id}/edit', name: 'company_job_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
-    public function edit(int $id, Request $request, EntityManagerInterface $em): Response
+    public function edit(int $id, Request $request, EntityManagerInterface $em, ValidatorInterface $validator): Response
     {
         $job = $this->ownedJob($em, $id);
 
@@ -104,6 +108,12 @@ final class CompanyController extends AbstractController
             }
 
             $this->applyJobForm($job, $request);
+            if (!$this->isValidJob($job, $validator)) {
+                // Discard the invalid in-memory changes so nothing is flushed later in the request.
+                $em->refresh($job);
+
+                return $this->render('company/edit.html.twig', ['job' => $job], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+            }
             $em->flush();
             $this->addFlash('success', 'Job updated.');
 
@@ -131,13 +141,25 @@ final class CompanyController extends AbstractController
         return $this->redirectToRoute('company_jobs');
     }
 
+    private function isValidJob(Job $job, ValidatorInterface $validator): bool
+    {
+        $violations = $validator->validate($job);
+        foreach ($violations as $violation) {
+            $this->addFlash('danger', sprintf('%s: %s', $violation->getPropertyPath(), $violation->getMessage()));
+        }
+
+        return 0 === \count($violations);
+    }
+
     private function applyJobForm(Job $job, Request $request): void
     {
+        $location = trim((string) $request->request->get('location'));
+
         $job
-            ->setTitle((string) $request->request->get('title'))
-            ->setDescription((string) $request->request->get('description'))
+            ->setTitle(trim((string) $request->request->get('title')))
+            ->setDescription(trim((string) $request->request->get('description')))
             ->setContractType((string) $request->request->get('contractType', 'CDI'))
-            ->setLocation($request->request->get('location'))
+            ->setLocation('' === $location ? null : $location)
             ->setRemote($request->request->getBoolean('remote'))
             ->setPublished($request->request->getBoolean('published'));
     }

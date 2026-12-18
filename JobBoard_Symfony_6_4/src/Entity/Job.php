@@ -8,6 +8,7 @@ use App\Repository\JobRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: JobRepository::class)]
 class Job
@@ -20,15 +21,20 @@ class Job
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
+    #[Assert\NotBlank(message: 'The title is required.')]
+    #[Assert\Length(max: 180)]
     private string $title = '';
 
     #[ORM\Column(type: 'text')]
+    #[Assert\NotBlank(message: 'The description is required.')]
     private string $description = '';
 
     #[ORM\Column(length: 30)]
+    #[Assert\Choice(choices: self::CONTRACTS, message: 'Unknown contract type.')]
     private string $contractType = 'CDI';
 
     #[ORM\Column(length: 120, nullable: true)]
+    #[Assert\Length(max: 120)]
     private ?string $location = null;
 
     #[ORM\Column]

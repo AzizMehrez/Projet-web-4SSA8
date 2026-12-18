@@ -6,24 +6,23 @@
 <form class="panel" method="post">
     <h1>Create a job</h1>
     <label>Title
-        <input name="title" required>
+        <input name="title" value="{{ job.title }}" required>
     </label>
     <label>Description
-        <textarea name="description" rows="8" required></textarea>
+        <textarea name="description" rows="8" required>{{ job.description }}</textarea>
     </label>
     <label>Contract
         <select name="contractType">
-            <option>CDI</option>
-            <option>CDD</option>
-            <option>INTERNSHIP</option>
-            <option>FREELANCE</option>
+            {% for c in ['CDI','CDD','INTERNSHIP','FREELANCE'] %}
+                <option value="{{ c }}" {% if job.contractType == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
         </select>
     </label>
     <label>Location
-        <input name="location">
+        <input name="location" value="{{ job.location }}">
     </label>
-    <label><input type="checkbox" name="remote" value="1"> Remote</label>
-    <label><input type="checkbox" name="published" value="1"> Publish now</label>
+    <label><input type="checkbox" name="remote" value="1" {% if job.remote %}checked{% endif %}> Remote</label>
+    <label><input type="checkbox" name="published" value="1" {% if job.published %}checked{% endif %}> Publish now</label>
     <input type="hidden" name="_token" value="{{ csrf_token('new-job') }}">
     <button>Create</button>
 </form>
