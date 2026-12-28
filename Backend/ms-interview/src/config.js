@@ -51,6 +51,7 @@ async function loadConfig() {
       remote['app.rabbitmq.url'],
       'amqp://guest:guest@localhost:5672',
     ),
+    candidateServiceUrl: process.env.CANDIDATE_SERVICE_URL || 'http://localhost:8081',
     applicationServiceUrl: pick(
       process.env.APPLICATION_SERVICE_URL,
       remote['app.application-service-url'],

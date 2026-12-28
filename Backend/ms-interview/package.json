@@ -6,7 +6,8 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test integration.cjs"
   },
   "engines": {
     "node": ">=20"
@@ -19,5 +20,8 @@
     "express": "^4.21.2",
     "mongoose": "^8.9.5",
     "opossum": "^8.4.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^10.4.3"
   }
 }

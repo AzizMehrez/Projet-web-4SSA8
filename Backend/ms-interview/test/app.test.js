@@ -138,3 +138,63 @@ describe('interview scheduling validation', () => {
     );
   });
 });
+
+test('rejects malformed input before contacting any service', async () => {
+  const service = createInterviewService({});
+  const valid = { applicationId: 1, slotStart: '2027-02-01T09:00Z', slotEnd: '2027-03-02T11:00Z' };
+  for (const change of [
+    { applicationId: {} }, { applicationId: 0 }, { slotStart: '2027-02-30T09:00Z' },
+    { slotStart: '2027-02-01T09:00' }, { meetingUrl: 'javascript:void(0)' }, { notes: [] },
+  ]) await assert.rejects(service.schedule({ ...valid, ...change }), { status: 400 });
+  await assert.rejects(service.list({ page: 0.5 }), { status: 400 });
+  await assert.rejects(service.list({ size: 'NaN' }), { status: 400 });
+});
+
+test('publisher binds notification queues and requires RabbitMQ confirmation', async t => {
+  const { EventEmitter } = require('node:events');
+  const bindings = [];
+  let nack = true;
+  const channel = Object.assign(new EventEmitter(), {
+    assertExchange: async () => {},
+    assertQueue: async () => {},
+    bindQueue: async (...args) => bindings.push(args),
+    publish(exchange, key, data, options, confirm) {
+      confirm(nack ? new Error('nack') : null);
+    },
+  });
+  t.mock.method(require('amqplib'), 'connect', async () => Object.assign(new EventEmitter(), {
+    createConfirmChannel: async () => channel, close: async () => {},
+  }));
+  const publisher = require('../src/messaging/publisher').createPublisher({}, {});
+  await publisher.connect();
+  assert.deepEqual(bindings, ['interview.scheduled', 'interview.cancelled'].map(key =>
+    ['notification.' + key, 'jobboard.exchange', key]));
+  assert.equal((await publisher.publish('interview.scheduled', {})).published, false);
+  nack = false;
+  assert.equal((await publisher.publish('interview.scheduled', {})).published, true);
+  await publisher.close();
+});
+
+test('Interview retries when Eureka starts late', async t => {
+  const { Eureka } = require('eureka-js-client');
+  const { registerWithEureka } = require('../src/eureka');
+  let attempts = 0;
+  t.mock.method(Eureka.prototype, 'start', done => {
+    done(++attempts === 1 ? new Error('offline') : null);
+  });
+  t.mock.method(Eureka.prototype, 'stop', () => {});
+  let retry;
+  t.mock.method(global, 'setTimeout', (fn, delay) => {
+    assert.equal(delay, 10000);
+    retry = fn;
+    return { unref() {} };
+  });
+  const state = {};
+  const client = registerWithEureka({
+    instanceHost: 'localhost', port: 8084, eurekaHost: 'localhost', eurekaPort: 8761,
+  }, state);
+  assert.equal(state.eureka, 'degraded');
+  retry();
+  assert.equal(state.eureka, 'registered');
+  client.stop();
+});

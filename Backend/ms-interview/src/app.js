@@ -70,10 +70,16 @@ async function start() {
   });
   console.log(`ms-interview listening on 0.0.0.0:${config.port}`);
 
+  const retry = setInterval(async () => {
+    await publisher.connect();
+    await service.flush();
+  }, 5000);
   await publisher.connect();
+  void service.flush();
   const eurekaClient = registerWithEureka(config, runtime);
 
   async function shutdown() {
+    clearInterval(retry);
     server.close();
     try {
       if (eurekaClient) eurekaClient.stop();

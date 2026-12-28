@@ -25,7 +25,7 @@ function createApplicationClient(config) {
       validateStatus: () => true,
     });
     if (response.status === 404) return { exists: false };
-    if (response.status >= 200 && response.status < 300) return { exists: true };
+    if (response.status >= 200 && response.status < 300) return { exists: true, candidateId: response.data?.candidateId };
     const error = new Error(`ms-application responded ${response.status}`);
     error.retryable = response.status >= 500;
     throw error;
@@ -59,6 +59,7 @@ function createApplicationClient(config) {
       if (!result.exists) {
         throw new HttpError(404, 'Application not found', 'APPLICATION_NOT_FOUND');
       }
+      return result.candidateId;
     } catch (error) {
       if (error instanceof HttpError) throw error;
       throw new HttpError(503, 'Application service unavailable', 'APPLICATION_UNAVAILABLE');
@@ -71,7 +72,14 @@ function createApplicationClient(config) {
     return 'closed';
   }
 
-  return { assertExists, state };
+  async function recipient(candidateId) {
+    const { data } = await axios.get(config.candidateServiceUrl + '/api/candidates/' +
+      encodeURIComponent(candidateId), { timeout: TIMEOUT_MS });
+    if (!data?.email) throw new Error('Candidate email unavailable');
+    return { email: data.email, candidateName: [data.firstname, data.lastname].filter(Boolean).join(' ') };
+  }
+
+  return { assertExists, state, recipient };
 }
 
 module.exports = { createApplicationClient };

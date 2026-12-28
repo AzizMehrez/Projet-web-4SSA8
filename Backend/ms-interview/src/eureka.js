@@ -43,23 +43,37 @@ function registerWithEureka(config, runtime) {
     },
   });
 
-  try {
-    client.start((error) => {
-      if (error) {
-        runtime.eureka = 'degraded';
-        console.warn(`Eureka registration failed: ${error.message || error}`);
-        return;
-      }
-      runtime.eureka = 'registered';
-      console.log('Registered with Eureka as ms-interview');
-    });
-  } catch (error) {
-    runtime.eureka = 'degraded';
-    console.warn(`Eureka client failed: ${error.message}`);
-    return null;
+  let retry;
+  let stopped = false;
+  function complete(error) {
+    if (stopped) return;
+    if (error) {
+      runtime.eureka = 'degraded';
+      console.warn('Eureka registration failed, retrying in 10s:', error.message || error);
+      retry = setTimeout(start, 10000);
+      retry.unref();
+      return;
+    }
+    runtime.eureka = 'registered';
+    console.log('Registered with Eureka as ms-interview');
   }
 
-  return client;
+  function start() {
+    try {
+      client.start(complete);
+    } catch (error) {
+      complete(error);
+    }
+  }
+
+  start();
+  return {
+    stop() {
+      stopped = true;
+      clearTimeout(retry);
+      client.stop();
+    },
+  };
 }
 
 module.exports = { registerWithEureka };

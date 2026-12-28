@@ -1,66 +1,76 @@
 const amqp = require('amqplib');
 
-const EXCHANGE = 'jobboard.events';
-const QUEUES = {
-  'interview.scheduled': 'interview.scheduled',
-  'interview.cancelled': 'interview.cancelled',
-};
+const EXCHANGE = 'jobboard.exchange';
 
 function createPublisher(config, runtime) {
   let connection;
   let channel;
+  let connecting;
+  let stopped = false;
 
-  async function connect() {
-    try {
-      connection = await amqp.connect(config.rabbitmqUrl);
-      connection.on('error', (error) => {
-        runtime.rabbitmq = 'degraded';
-        console.warn(`RabbitMQ connection error: ${error.message}`);
-      });
-      connection.on('close', () => {
-        runtime.rabbitmq = 'degraded';
-        channel = null;
-      });
-      channel = await connection.createChannel();
-      await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
-      for (const [routingKey, queue] of Object.entries(QUEUES)) {
-        await channel.assertQueue(queue, { durable: true });
-        await channel.bindQueue(queue, EXCHANGE, routingKey);
-      }
-      runtime.rabbitmq = 'connected';
-      console.log('RabbitMQ publisher ready (jobboard.events)');
-    } catch (error) {
+  async function open() {
+    const client = await amqp.connect(config.rabbitmqUrl, { timeout: 4000 });
+    connection = client;
+    const reset = () => {
+      if (client !== connection) return;
+      channel = null;
+      connection = null;
       runtime.rabbitmq = 'degraded';
-      console.warn(`RabbitMQ unavailable (${error.message}). Events stay eventually consistent.`);
+      client.close().catch(() => {});
+    };
+    client.on('error', reset);
+    client.on('close', reset);
+    try {
+      const ch = await client.createConfirmChannel();
+      ch.on('error', reset);
+      ch.on('close', reset);
+      await ch.assertExchange(EXCHANGE, 'topic', { durable: true });
+      // Match ms-notification even if the consumer starts after us.
+      for (const key of ['interview.scheduled', 'interview.cancelled']) {
+        const queue = 'notification.' + key;
+        await ch.assertQueue(queue, { durable: true, arguments: {
+          'x-dead-letter-exchange': 'jobboard.dlx',
+          'x-dead-letter-routing-key': 'notification.dead_letter',
+        } });
+        await ch.bindQueue(queue, EXCHANGE, key);
+      }
+      if (client !== connection) return;
+      channel = ch;
+      runtime.rabbitmq = 'connected';
+    } catch (error) {
+      reset();
+      throw error;
     }
   }
 
-  async function publish(routingKey, payload) {
+  function connect() {
+    if (channel || stopped) return;
+    if (!connecting) connecting = open().catch(error => {
+      runtime.rabbitmq = 'degraded';
+      console.warn('RabbitMQ unavailable:', error.message);
+    }).finally(() => { connecting = null; });
+    return connecting;
+  }
+
+  async function publish(key, payload) {
+    if (!channel) return { published: false };
     try {
-      if (!channel) {
-        console.warn(`Event ${payload.eventType} ${payload.eventId} not published (RabbitMQ down).`);
-        return { published: false };
-      }
-      channel.publish(EXCHANGE, routingKey, Buffer.from(JSON.stringify(payload)), {
-        contentType: 'application/json',
-        persistent: true,
-        messageId: payload.eventId,
+      await new Promise((resolve, reject) => {
+        channel.publish(EXCHANGE, key, Buffer.from(JSON.stringify(payload)), {
+          contentType: 'application/json', persistent: true, messageId: payload.eventId,
+        }, error => error ? reject(error) : resolve());
       });
       return { published: true };
     } catch (error) {
-      runtime.rabbitmq = 'degraded';
-      console.warn(`Event ${payload.eventType} ${payload.eventId} not published: ${error.message}`);
+      console.warn('RabbitMQ publish failed:', error.message);
       return { published: false };
     }
   }
 
   async function close() {
-    try {
-      if (channel) await channel.close();
-      if (connection) await connection.close();
-    } catch (error) {
-      console.warn(`RabbitMQ close: ${error.message}`);
-    }
+    stopped = true;
+    await connecting;
+    if (connection) await connection.close().catch(() => {});
   }
 
   return { connect, publish, close };

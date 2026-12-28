@@ -10,6 +10,9 @@ const interviewSchema = new mongoose.Schema(
       start: { type: Date, required: true },
       end: { type: Date, required: true },
     },
+    candidateId: String,
+    cancellationReason: String,
+    pending: { type: [mongoose.Schema.Types.Mixed], default: [] },
     status: {
       type: String,
       enum: ['SCHEDULED', 'CANCELLED'],
