@@ -1,0 +1,21 @@
+# Test profile: run in isolation (H2 via the "h2" profile, no Eureka, Config Server or RabbitMQ).
+spring:
+  jpa:
+    hibernate:
+      # Fresh schema per Spring context (the named H2 in-memory DB outlives a single context)
+      ddl-auto: create-drop
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+eureka:
+  client:
+    enabled: false
+application:
+  outbox:
+    delay-ms: 3600000

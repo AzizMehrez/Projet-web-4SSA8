@@ -28,6 +28,37 @@ public class ApplicationsController {
         return service.list(candidateId, jobId, pageable);
     }
 
+    /** Set by the API Gateway from the verified Keycloak token; clients cannot send it themselves. */
+    static final String USER_EMAIL = "X-User-Email";
+
+    @GetMapping("/me")
+    public List<ApplicationDto> mine(@RequestHeader(value = USER_EMAIL, required = false) String email) {
+        return service.listMine(requireIdentity(email));
+    }
+
+    @PostMapping("/me")
+    public ResponseEntity<ApplicationDto> apply(@RequestHeader(value = USER_EMAIL, required = false) String email,
+                                                @Valid @RequestBody ApplicationDto.Apply request) {
+        var application = service.applyAsMe(requireIdentity(email), request);
+        var location = ServletUriComponentsBuilder.fromCurrentContextPath().path("/api/applications/{id}")
+                .buildAndExpand(application.id()).toUri();
+        return ResponseEntity.created(location).body(application);
+    }
+
+    @PatchMapping("/me/{id}/withdraw")
+    public ApplicationDto withdraw(@RequestHeader(value = USER_EMAIL, required = false) String email,
+                                   @PathVariable @Positive Long id) {
+        return service.withdrawMine(requireIdentity(email), id);
+    }
+
+    private static String requireIdentity(String email) {
+        if (email == null || email.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED, "Sign in through the API Gateway first");
+        }
+        return email;
+    }
+
     @GetMapping("/{id}")
     public ApplicationDto get(@PathVariable @Positive Long id) {
         return service.get(id);

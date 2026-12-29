@@ -24,4 +24,8 @@ public record ApplicationDto(Long id, Long candidateId, Long jobId, LocalDate ap
 
     public record StatusUpdate(@NotNull Status status) {
     }
+
+    /** A signed-in candidate applying: the candidate is taken from the token, not from the body. */
+    public record Apply(@NotNull @Positive Long jobId, @Size(max = 2000) String motivation) {
+    }
 }

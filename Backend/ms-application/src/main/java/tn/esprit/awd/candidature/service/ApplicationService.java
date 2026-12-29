@@ -95,6 +95,37 @@ public class ApplicationService {
         applications.delete(requireApplication(id));
     }
 
+    // ---- Signed-in candidate (identity forwarded by the API Gateway) -------------------------------
+
+    public List<ApplicationDto> listMine(String email) {
+        return references.candidateByEmail(email)
+                .map(profile -> applications.findByCandidateId(profile.id(), Pageable.unpaged())
+                        .map(ApplicationDto::from).getContent())
+                .orElse(List.of());
+    }
+
+    @Transactional
+    public ApplicationDto applyAsMe(String email, ApplicationDto.Apply request) {
+        var profile = references.candidateByEmail(email).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.CONFLICT, "Create your candidate profile before applying"));
+        return create(new ApplicationDto.Create(profile.id(), request.jobId(), request.motivation(), null));
+    }
+
+    @Transactional
+    public ApplicationDto withdrawMine(String email, Long id) {
+        var application = requireApplication(id);
+        var owner = references.candidateByEmail(email)
+                .filter(profile -> profile.id().equals(application.getCandidateId()));
+        if (owner.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This application belongs to another candidate");
+        }
+        var status = application.getStatus();
+        if (status == Application.Status.ACCEPTED || status == Application.Status.REJECTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A decision was already made on this application");
+        }
+        return changeStatus(id, new ApplicationDto.StatusUpdate(Application.Status.WITHDRAWN));
+    }
+
     private Application requireApplication(Long id) {
         return applications.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Application " + id + " was not found"));
